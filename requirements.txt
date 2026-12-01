@@ -8,6 +8,8 @@ moviepy==1.0.3
 pillow
 numpy==1.26.4
 gradio>=4.31.3,<5.0
+# Gradio 4's file schema converter cannot read boolean additionalProperties.
+pydantic>=2,<2.11
 starlette<1.0
 modelscope
 torch>=1.13

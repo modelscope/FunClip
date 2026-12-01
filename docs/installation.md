@@ -69,6 +69,14 @@ Confirm `ffmpeg -version` also works; install FFmpeg for your platform if absent
 
 ### If Installation Or Startup Fails
 
+**The web UI returns HTTP 500 before showing the upload controls:** if the
+traceback ends in `gradio_client.utils.get_type` with `argument of type
+'bool' is not iterable`, Gradio 4 is failing to read a file component's
+schema. This happens before recognition. In the FunClip environment, run
+`python -m pip install -r requirements.txt` from this revision, then
+`python -m pip check` and relaunch. There is no need to download the ASR
+weights again. Other 500 errors need their own traceback.
+
 **`CERTIFICATE_VERIFY_FAILED` during pip install:** fix the HTTPS trust failure first. It means the package download did not complete, so a later `No module named 'funasr'` is not evidence that requirements omitted the package. Check the failing hostname, system clock, proxy and configured package indexes. Use certificates supplied by your OS/Python distribution or an approved corporate CA; never disable certificate verification or make arbitrary hosts trusted to get an install through. Pip supports an approved CA bundle through `--cert`/`PIP_CERT`; see its [certificate documentation](https://pip.pypa.io/en/stable/topics/https-certificates/).
 
 **The package was installed, but this Python cannot find it:** compare the interpreter and pip paths before reinstalling anything:
@@ -143,6 +151,13 @@ Python 字节码预编译，不跳过依赖或兼容性检查。安装中断后�
 成功，缺失时先安装对应平台的 FFmpeg。
 
 ### 按报错阶段处理
+
+**网页还没显示上传控件就返回 HTTP 500：** 如果异常末尾是
+`gradio_client.utils.get_type` 和 `argument of type 'bool' is not iterable`，
+是 Gradio 4 无法读取文件组件的字段描述，此时尚未开始识别。在 FunClip
+自己的环境中，从此版本的仓库根目录执行 `python -m pip install -r requirements.txt`
+和 `python -m pip check`，再重新启动 FunClip。不需要重新下载 ASR 权重；
+其他 500 错误请根据各自的异常栈排查。
 
 **安装时出现 `CERTIFICATE_VERIFY_FAILED`：** 先处理 HTTPS 证书信任问题。下载未完成，后续出现 `No module named 'funasr'` 并不说明依赖清单漏了这个包。检查失败域名、系统时间、代理和 pip 源；使用操作系统/Python 发行版提供的证书，企业代理则使用经管理员认可的 CA。不要通过关闭校验或随意信任主机绕过错误。受信任 CA 的 `--cert`/`PIP_CERT` 配置见 [pip 官方证书说明](https://pip.pypa.io/en/stable/topics/https-certificates/)。
 
