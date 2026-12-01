@@ -190,6 +190,8 @@ python funclip/videoclipper.py --stage 2 \
                        --output_file './output/res.mp4'
 ```
 
+这条**第二阶段视频剪辑**命令退出码为 0 时，应同时得到 `./output/res.mp4` 和 `./output/res.srt`。使用 `--output_file` 时请选择新文件名：已有的视频或同名字幕均不会被覆盖。未匹配到文字时，命令以非零状态退出，不生成这两个文件；请先从已保存的转写结果核对选词，再重试。
+
 ### C.通过创空间与Space体验FunClip
 
 [FunClip@Modelscope创空间⭐](https://modelscope.cn/studios/iic/funasr_app_clipvideo/summary)

@@ -6,6 +6,9 @@
 import re
 import os
 import sys
+import tempfile
+from contextlib import ExitStack
+from pathlib import Path
 import copy
 import librosa
 import logging
@@ -475,6 +478,47 @@ def get_parser():
     return parser
 
 
+def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost):
+    source = Path(file)
+    if output_file is None:
+        video = source.with_name(source.stem + "_clip_no0.mp4")
+        subtitle = source.with_name(source.stem + "_clip.srt")
+    else:
+        video = Path(output_file)
+        if video.suffix.lower() != ".mp4":
+            raise SystemExit("Video --output_file must end with .mp4")
+        subtitle = video.with_suffix(".srt")
+        for path in (video, subtitle):
+            if os.path.lexists(path):
+                raise SystemExit(f"Output already exists: {path}")
+
+    # The shared UI clipper numbers each render. Keep those names private to
+    # the CLI call and publish only the selected video and its subtitle.
+    with tempfile.TemporaryDirectory(dir=video.parent) as tmp:
+        with mpy.VideoFileClip(file) as media:
+            state.update(video=media, video_filename=file, clip_video_file=os.path.join(tmp, "clip.mp4"))
+            rendered, message, srt = clipper.video_clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
+        if rendered is None:
+            raise SystemExit(message)
+        logging.warning("Clipping Log: %s", message)
+        staged_srt = Path(tmp) / "clip.srt"
+        staged_srt.write_text(srt, encoding="utf-8")
+        with ExitStack() as rollback:
+            if output_file is not None:
+                # Reserve both names exclusively, even if another export began
+                # after the initial check. Roll back only names we created.
+                for path in (video, subtitle):
+                    try:
+                        path.touch(exist_ok=False)
+                    except FileExistsError:
+                        raise SystemExit(f"Output already exists: {path}") from None
+                    rollback.callback(path.unlink)
+            os.replace(rendered, video)
+            os.replace(staged_srt, subtitle)
+            rollback.pop_all()
+    logging.warning("Saved clipped video to %s and subtitles to %s", video, subtitle)
+
+
 def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, end_ost, output_file, config=None, lang='zh'):
     audio_suffixs = ['.wav','.mp3','.aac','.m4a','.flac']
     video_suffixs = ['.mp4','.avi','.mkv','.flv','.mov','.webm','.ts','.mpeg']
@@ -544,19 +588,7 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
                 logging.warning("Write clipped subtitle to {}".format(clip_srt_file))
         if mode == 'video':
             state = load_state(output_dir)
-            state['video_filename'] = file
-            if output_file is None:
-                state['clip_video_file'] = file[:-4] + '_clip.mp4'
-            else:
-                state['clip_video_file'] = output_file
-            clip_srt_file = state['clip_video_file'][:-3] + 'srt'
-            state['video'] = mpy.VideoFileClip(file)
-            clip_video_file, message, srt_clip = audio_clipper.video_clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
-            logging.warning("Clipping Log: {}".format(message))
-            logging.warning("Save clipped mp4 file to {}".format(clip_video_file))
-            with open(clip_srt_file, 'w') as fout:
-                fout.write(srt_clip)
-                logging.warning("Write clipped subtitle to {}".format(clip_srt_file))
+            _export_cli_video(audio_clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost)
 
 
 def main(cmd=None):
