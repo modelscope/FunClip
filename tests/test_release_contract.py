@@ -112,6 +112,26 @@ def test_tag_workflow_builds_and_publishes_all_release_assets():
     assert "dist/SHA256SUMS" in workflow
 
 
+def test_publisher_requires_the_bytes_checked_by_the_read_only_archive_job():
+    workflow = (ROOT / ".github/workflows/release.yml").read_text()
+    acceptance, publisher = workflow.split("  release:\n", 1)
+    assert "  archives:\n" in acceptance
+    assert "contents: read" in acceptance
+    assert "sha256: ${{ steps.verify.outputs.sha256 }}" in acceptance
+    assert "uses: ./.github/actions/clip-export" in acceptance
+    assert "needs: archives" in publisher
+    before_publish = publisher.split("      - name: Publish GitHub release", 1)[0]
+    assert before_publish.index("build_release_assets.py") < before_publish.index("needs.archives.outputs.sha256")
+    assert "sha256sum --strict --check" in before_publish
+
+    tests_workflow = (ROOT / ".github/workflows/tests.yml").read_text()
+    assert "uses: ./.github/actions/clip-export" in tests_workflow
+    action = (ROOT / ".github/actions/clip-export/action.yml").read_text()
+    assert "scripts/verify_release_cli.py" in action
+    assert "tests/test_cli_video_clip.py" in action
+    assert '>> "$GITHUB_OUTPUT"' in action
+
+
 def test_release_builder_creates_reproducible_scoped_archives(tmp_path):
     repository = tmp_path / "fixture"
     _create_fixture_repository(repository)
