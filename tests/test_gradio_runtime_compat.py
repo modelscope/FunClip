@@ -18,12 +18,14 @@ def test_gradio4_excludes_breaking_starlette_releases():
     assert "starlette<1.0" in requirements
 
 
-def test_supported_gradio_stack_renders_index():
+def test_file_upload_and_download_schema_renders_index():
     import gradio
     from starlette.testclient import TestClient
 
     with gradio.Blocks() as demo:
-        gradio.Markdown("FunClip runtime smoke test")
+        video = gradio.Video()
+        transcript = gradio.File()
+        gradio.Button("Recognize").click(lambda _: None, inputs=video, outputs=transcript)
 
     app = gradio.routes.App.create_app(demo)
     response = TestClient(app).get("/")
