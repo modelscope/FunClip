@@ -9,7 +9,7 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 
 DEFAULT_FONT_PATH = (
-    Path(__file__).resolve().parents[1] / "font" / "STHeitiMedium.ttc"
+    Path(__file__).resolve().parents[1] / "font" / "NotoSansCJKsc-Medium.otf"
 )
 
 

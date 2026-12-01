@@ -1,4 +1,4 @@
-"""Exercise the stage-2 CLI in both archives produced by build_release_assets.py."""
+"""Exercise the stage-2 CLI and subtitle renderer from both built archives."""
 import argparse
 import hashlib
 import os
@@ -12,6 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST = Path("tests/test_cli_video_clip.py")
+SUBTITLES = Path("tests/test_subtitle_renderer.py")
 CASE = TEST.as_posix() + "::CLIClipTests::test_stage_two_exports_the_selected_video_and_subtitle"
 
 
@@ -36,10 +37,12 @@ def verify(dist):
                 with tarfile.open(artifact, "r:gz") as archive:
                     archive.extractall(tmp, filter="data")
             root = Path(tmp) / prefix
-            if (root / TEST).read_bytes() != (ROOT / TEST).read_bytes():
-                raise ValueError(f"Packaged CLI regression differs from checkout in {artifact.name}")
-            print(f"Testing stage-2 export from {artifact.name}", flush=True)
-            subprocess.run([sys.executable, "-I", "-m", "pytest", "-q", CASE],
+            for test in (TEST, SUBTITLES):
+                if (root / test).read_bytes() != (ROOT / test).read_bytes():
+                    raise ValueError(f"{test} differs from checkout in {artifact.name}")
+            print(f"Testing stage-2 export and subtitle rendering from {artifact.name}", flush=True)
+            subprocess.run([sys.executable, "-I", "-m", "pytest", "-q", "-o", "pythonpath=.",
+                            CASE, SUBTITLES.as_posix()],
                            cwd=root, env=env, check=True, timeout=180)
 
 

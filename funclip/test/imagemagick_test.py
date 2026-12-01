@@ -6,7 +6,10 @@ if __name__ == "__main__":
     from moviepy.editor import VideoFileClip, concatenate_videoclips
     from moviepy.video.compositing import CompositeVideoClip
 
-    generator = lambda txt: TextClip(txt, font='./font/STHeitiMedium.ttc', fontsize=48, color='white')
+    from pathlib import Path
+
+    font = Path(__file__).resolve().parents[2] / "font" / "NotoSansCJKsc-Medium.otf"
+    generator = lambda txt: TextClip(txt, font=str(font), fontsize=48, color='white')
     subs = [((0, 2), 'sub1中文字幕'),
             ((2, 4), 'subs2'),
             ((4, 6), 'subs3'),

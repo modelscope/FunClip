@@ -72,9 +72,12 @@ FunClip v2.2.1 keeps the supported Gradio 4 runtime and renders built-in subtitl
 
 FunClip's current model and subtitle compatibility paths require `funasr>=1.4.9`. This includes the MOSS vLLM adapter, long-audio generation controls, normalized `sentence_info` speaker segments, and the earlier SenseVoice and realtime fixes. If you installed FunClip before this requirement was updated, run `python -m pip install -U "funasr>=1.4.9"` before starting the Gradio service. [Release notes](https://github.com/modelscope/FunASR/releases/tag/v1.4.9) · [PyPI](https://pypi.org/project/funasr/1.4.9/)
 
-### imagemagick install (Optional)
+### Burn Chinese subtitles into a video
 
-The built-in subtitle renderer in v2.2.1 uses Pillow and the bundled font, so standard subtitle clipping no longer requires ImageMagick. Install ImageMagick only for the legacy `funclip/test/imagemagick_test.py` example or your own MoviePy `TextClip` workflow.
+The current source tree includes Noto Sans CJK SC Medium and its [font license](font/OFL.txt). The built-in Pillow renderer needs no separate font download, ImageMagick installation, or security policy changes. This applies to subtitle rendering only; model weights and video encoding dependencies are separate.
+
+ImageMagick is only needed for the legacy demo or a custom MoviePy 1.x `TextClip` workflow.
+
 <a name="Usage"></a>
 ## Use FunClip
 
