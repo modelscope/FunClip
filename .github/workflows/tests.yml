@@ -35,3 +35,20 @@ jobs:
 
       - name: Test runtime, installation, and CLI help
         run: python -m pytest -q tests/test_gradio_runtime_compat.py tests/test_installation_docs.py tests/test_cli_stage_help.py tests/test_demo_import.py
+
+  clip-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install clipping dependencies (no ASR models)
+        run: |
+          python -m pip install --disable-pip-version-check \
+            pytest==8.3.5 moviepy==1.0.3 numpy==1.26.4 librosa==0.11.0 soundfile pillow PyYAML
+          python -m pip check
+      - name: Export clips from saved recognition results
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: python -m pytest -q tests/test_cli_video_clip.py
