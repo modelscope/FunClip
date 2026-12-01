@@ -526,6 +526,7 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
         print(res_text)
     if stage == 2:
         audio_clipper = VideoClipper(None)
+        audio_clipper.lang = lang
         if mode == 'audio':
             state = load_state(output_dir)
             wav, sr = librosa.load(file, sr=16000)
