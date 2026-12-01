@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
-CURRENT_RELEASE = "2.2.1"
+CURRENT_RELEASE = "2.2.2"
 
 
 def _git(repository, *args):
@@ -56,28 +56,38 @@ def test_release_version_and_public_download_routes_are_in_sync():
     assert version == CURRENT_RELEASE
     assert VERSION_PATTERN.fullmatch(version)
 
-    release_url = f"https://github.com/modelscope/FunClip/releases/tag/v{version}"
+    # A source version can land before the signed tag publishes its assets.
+    release_url = "https://github.com/modelscope/FunClip/releases/latest"
+    notes_path = f"docs/releases/v{version}.md"
+    notes = (ROOT / notes_path).read_text(encoding="utf-8")
     for readme in ("README.md", "README_zh.md"):
         text = (ROOT / readme).read_text(encoding="utf-8")
-        assert release_url in text
-        assert f"FunClip-{version}.tar.gz" in text
-        assert f"FunClip-{version}.zip" in text
+        assert f"]({release_url})" in text
+        assert f"]({notes_path})" in text
         assert "SHA256SUMS" in text
+    for filename in (f"FunClip-{version}.tar.gz", f"FunClip-{version}.zip", "SHA256SUMS"):
+        assert filename in notes
 
 
 def test_release_notes_define_installation_and_asset_boundaries():
     notes = (ROOT / f"docs/releases/v{CURRENT_RELEASE}.md").read_text(
         encoding="utf-8"
     )
-    assert "funasr>=1.4.9" in notes
-    assert "selected subtitle colors" in notes
+    assert "--output_file" in notes
+    assert "HTTP 500" in notes
+    assert "python -m pip check" in notes
     assert "Pillow" in notes
-    assert "MOSS-Transcribe-Diarize" in notes
-    assert "anonymous speaker labels" in notes
-    assert "FunClip-2.2.1.tar.gz" in notes
-    assert "FunClip-2.2.1.zip" in notes
-    assert "SHA256SUMS" in notes
+    assert "font/OFL.txt" in notes
     assert "model weights are not bundled" in notes
+
+
+def test_previous_release_notes_keep_their_own_asset_and_model_boundaries():
+    notes = (ROOT / "docs/releases/v2.2.1.md").read_text(encoding="utf-8")
+    for item in ("funasr>=1.4.9", "selected subtitle colors", "Pillow",
+                 "MOSS-Transcribe-Diarize", "anonymous speaker labels",
+                 "FunClip-2.2.1.tar.gz", "FunClip-2.2.1.zip", "SHA256SUMS",
+                 "model weights are not bundled"):
+        assert item in notes
 
 
 def test_tag_workflow_builds_and_publishes_all_release_assets():

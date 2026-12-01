@@ -44,3 +44,5 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/clip-export
+      - name: Check the release version, notes and packaging contract
+        run: python -m pytest -q tests/test_release_contract.py

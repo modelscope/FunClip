@@ -66,7 +66,7 @@ python funclip/launch.py --help
 
 Keep this environment on the repository's **Transformers 4.x** requirements. Nano's separate native **Transformers 5.x** quickstart is not an upgrade command for an existing FunClip installation.
 
-For a versioned snapshot, download [FunClip-2.2.1.tar.gz](https://github.com/modelscope/FunClip/releases/download/v2.2.1/FunClip-2.2.1.tar.gz) or [FunClip-2.2.1.zip](https://github.com/modelscope/FunClip/releases/download/v2.2.1/FunClip-2.2.1.zip), then verify it with the published [SHA256SUMS](https://github.com/modelscope/FunClip/releases/download/v2.2.1/SHA256SUMS). Model weights are downloaded separately when FunClip starts and are not included in these source archives.
+For a packaged installation, open the [latest published release](https://github.com/modelscope/FunClip/releases/latest). Download its numbered `FunClip-*.tar.gz` or `FunClip-*.zip` and `SHA256SUMS` from the **same release**. The [2.2.2 source notes](docs/releases/v2.2.2.md) describe the stage-2 video export and upload-page fixes; the older v2.2.1 archives do not contain them. These are source archives, not bundled model weights.
 
 FunClip v2.2.1 keeps the supported Gradio 4 runtime and renders built-in subtitles with Pillow so the selected foreground color survives video encoding. Existing installations should run `python -m pip install -U -r requirements.txt` inside their FunClip environment before restarting.
 
