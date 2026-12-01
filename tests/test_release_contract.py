@@ -147,7 +147,7 @@ def test_release_builder_creates_reproducible_scoped_archives(tmp_path):
     _create_fixture_repository(repository)
 
     outputs = []
-    for directory_name in ("dist-one", "dist-two"):
+    for directory_name, timezone in (("dist-one", "UTC0"), ("dist-two", "UTC-8")):
         if outputs:
             time.sleep(2)
         output_dir = tmp_path / directory_name
@@ -162,6 +162,7 @@ def test_release_builder_creates_reproducible_scoped_archives(tmp_path):
                 "--output-dir",
                 str(output_dir),
             ],
+            env={**os.environ, "TZ": timezone},
             check=True,
         )
         outputs.append(output_dir)

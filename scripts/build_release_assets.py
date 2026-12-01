@@ -99,6 +99,8 @@ def build_release_assets(repository, ref, output_dir):
                     f"--output={archive_path}",
                     commit,
                 ],
+                # Git records local wall time in ZIP headers, even for a fixed commit.
+                env={**os.environ, "TZ": "UTC0"},
                 check=True,
             )
             validate_members(archive_members(archive_path), prefix)
