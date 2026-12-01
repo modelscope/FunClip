@@ -68,7 +68,7 @@ python funclip/launch.py --help
 
 此环境继续使用仓库要求的 **Transformers 4.x**。Nano 原生 **Transformers 5.x** 快速开始是另一条独立路径，不应直接用于升级已有 FunClip 环境。
 
-如需固定版本，可下载 [FunClip-2.2.1.tar.gz](https://github.com/modelscope/FunClip/releases/download/v2.2.1/FunClip-2.2.1.tar.gz) 或 [FunClip-2.2.1.zip](https://github.com/modelscope/FunClip/releases/download/v2.2.1/FunClip-2.2.1.zip)，并使用发布页提供的 [SHA256SUMS](https://github.com/modelscope/FunClip/releases/download/v2.2.1/SHA256SUMS) 校验文件。模型权重会在 FunClip 启动时单独下载，不包含在源码归档中。
+如需安装发布版，打开[最新正式发布页](https://github.com/modelscope/FunClip/releases/latest)，从**同一版本**下载带版本号的 `FunClip-*.tar.gz` 或 `FunClip-*.zip` 及校验文件 `SHA256SUMS`。[2.2.2 源码说明](docs/releases/v2.2.2.md)列出了视频裁剪导出和上传页面修复；旧版 v2.2.1 归档不含这些修复。源码包不包含模型权重。
 
 FunClip v2.2.1 使用 Pillow 渲染可选字幕颜色，并继续在 Gradio 4 环境中要求 `starlette<1.0`。已有安装请在 FunClip 环境中执行 `python -m pip install -U -r requirements.txt` 后重启。容器用户可用 `--listen` 监听全部网卡；只有同时显式传入 `--share` 才会创建 Gradio 公网分享链接。
 
