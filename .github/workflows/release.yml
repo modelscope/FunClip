@@ -12,7 +12,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  archives:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.verify.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: verify
+        uses: ./.github/actions/clip-export
+
   release:
+    needs: archives
     runs-on: ubuntu-latest
     steps:
       - name: Check out tagged source
@@ -40,6 +54,14 @@ jobs:
 
       - name: Build release archives
         run: python scripts/build_release_assets.py --ref "$GITHUB_SHA" --output-dir dist
+
+      - name: Match the archive bytes accepted by the read-only job
+        working-directory: dist
+        env:
+          EXPECTED_SHA256: ${{ needs.archives.outputs.sha256 }}
+        run: |
+          printf '%s  SHA256SUMS\n' "$EXPECTED_SHA256" | sha256sum --strict --check -
+          sha256sum --strict --check SHA256SUMS
 
       - name: Publish GitHub release
         env:
