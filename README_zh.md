@@ -74,31 +74,11 @@ FunClip v2.2.1 使用 Pillow 渲染可选字幕颜色，并继续在 Gradio 4 �
 
 FunClip 当前模型与字幕兼容路径需要 `funasr>=1.4.9`，其中包括 MOSS 的 vLLM 适配器、长音频生成上限、归一化的 `sentence_info` 说话人分段，以及此前的 SenseVoice 和实时修复。如果你之前已经安装过 FunClip，请先执行 `python -m pip install -U "funasr>=1.4.9"`，再启动 Gradio 服务。[发布说明](https://github.com/modelscope/FunASR/releases/tag/v1.4.9) · [PyPI](https://pypi.org/project/funasr/1.4.9/)
 
-### 安装 ImageMagick（可选）
+### 在视频中烧录中文字幕
 
-内置字幕渲染器使用 Pillow 和仓库自带字体，不要求安装 ImageMagick。只有使用旧版或自定义 MoviePy `TextClip` 工作流时才需要以下配置。
+当前源码自带 Noto Sans CJK SC Medium 字体和[字体许可证](font/OFL.txt)。内置字幕渲染器使用 Pillow，不需要另行下载字体、安装 ImageMagick 或修改其安全策略。此说明仅针对字幕渲染；模型权重和视频编码依赖仍需按上文准备。
 
-- Ubuntu
-```shell
-apt-get -y update && apt-get -y install ffmpeg imagemagick
-sed -i 's/none/read,write/g' /etc/ImageMagick-6/policy.xml
-```
-- MacOS
-```shell
-brew install imagemagick
-sed -i '' 's/none/read,write/g' "$(brew --prefix imagemagick)/etc/ImageMagick-7/policy.xml" 
-```
-- Windows
-
-首先下载并安装imagemagick https://imagemagick.org/script/download.php#windows
-
-然后确定您的Python安装位置，在其中的`site-packages\moviepy\config_defaults.py`文件中修改`IMAGEMAGICK_BINARY`为imagemagick的exe路径
-
-2. 下载你需要的字体文件，这里我们提供一个默认的黑体字体文件
-
-```shell
-wget https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/STHeitiMedium.ttc -O font/STHeitiMedium.ttc
-```
+只有自行使用 MoviePy 1.x 的 `TextClip`（例如旧版 ImageMagick 示例）才需要单独配置 ImageMagick。
 
 <a name="使用方法"></a>
 ## 使用FunClip

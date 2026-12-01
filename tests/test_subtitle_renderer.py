@@ -1,14 +1,41 @@
+import hashlib
 from pathlib import Path
 
 import numpy as np
-from moviepy.editor import ColorClip, CompositeVideoClip
+from moviepy.editor import ColorClip, CompositeVideoClip, VideoFileClip
 from moviepy.video.tools.subtitles import SubtitlesClip
+from PIL import ImageFont
 
-from funclip.subtitle_renderer import make_text_clip
+from funclip.subtitle_renderer import DEFAULT_FONT_PATH, make_text_clip
 
 
 ROOT = Path(__file__).resolve().parents[1]
-FONT_PATH = ROOT / "font" / "STHeitiMedium.ttc"
+FONT_PATH = DEFAULT_FONT_PATH
+
+
+def test_bundled_font_and_license_match_the_upstream_release():
+    # Pinned unmodified files from notofonts/noto-cjk Sans2.004 (see font/README.md).
+    for path, sha256 in (
+        (FONT_PATH, "ca094f6b0001fb048ca39ddd797a0cdb0179e1e55c6561e111c49c3e6a61d7b7"),
+        (FONT_PATH.with_name("OFL.txt"), "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"),
+    ):
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == sha256
+
+
+def test_default_chinese_subtitles_survive_video_encoding(tmp_path):
+    font = ImageFont.truetype(str(FONT_PATH), 40)
+    masks = [bytes(font.getmask(c)) for c in ("字", "幕", "\U0010ffff")]
+    assert len(set(masks)) == 3  # Two distinct glyphs, neither the missing-glyph box.
+
+    path = tmp_path / "subtitles.mp4"
+    with ColorClip((192, 96), color=(0, 0, 0), duration=1) as background:
+        with make_text_clip("字幕", font_size=40, color="red") as text:
+            with CompositeVideoClip([background, text.set_duration(1).set_pos("center")]) as video:
+                video.write_videofile(str(path), fps=4, codec="libx264", audio=False, logger=None)
+    with VideoFileClip(str(path), audio=False) as video:
+        frame = video.get_frame(0.5)
+    red = (frame[:, :, 0] > 160) & (frame[:, :, 1] < 80) & (frame[:, :, 2] < 80)
+    assert red[:, :96].sum() > 50 and red[:, 96:].sum() > 50
 
 
 def _foreground_rgb(color):
