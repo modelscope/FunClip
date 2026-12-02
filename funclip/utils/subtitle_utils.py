@@ -3,6 +3,12 @@
 # Copyright FunASR (https://github.com/alibaba-damo-academy/FunClip). All Rights Reserved.
 #  MIT License  (https://opensource.org/licenses/MIT)
 import re
+from decimal import Decimal
+
+
+def _milliseconds(seconds):
+    # Multiplying a float first can turn 1.001 s into 1000.9999999999999 ms.
+    return Decimal(str(seconds)) * 1000
 
 def time_convert(ms):
     ms = int(ms)
@@ -46,9 +52,10 @@ class Text2SRT():
                     res += " " + word
             return res.lstrip().rstrip("、。，")
     def srt(self, acc_ost=0.0):
+        offset_ms = _milliseconds(acc_ost)
         return "{} --> {}\n{}\n".format(
-            time_convert(self.start_sec+acc_ost*1000),
-            time_convert(self.end_sec+acc_ost*1000), 
+            time_convert(Decimal(str(self.start_sec)) + offset_ms),
+            time_convert(Decimal(str(self.end_sec)) + offset_ms),
             self.text())
     def time(self, acc_ost=0.0):
         return (self.start_sec/1000+acc_ost, self.end_sec/1000+acc_ost)
@@ -67,7 +74,7 @@ def generate_srt(sentence_list):
     return srt_total
 
 def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0):
-    start, end = int(start * 1000), int(end * 1000)
+    start, end = int(_milliseconds(start)), int(_milliseconds(end))
     srt_total = ''
     cc = 1 + begin_index
     subs = []
@@ -108,7 +115,7 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
                 # _text = " ".join(sent['text'][_start:_end])
                 _text = sent['text'][_start:_end]
                 _ts = sent['timestamp'][_start:_end]
-            if len(ts):
+            if len(_ts):
                 t2s = Text2SRT(_text, _ts, offset=start)
                 srt_total += "{}\n{}".format(cc, t2s.srt(time_acc_ost))
                 subs.append((t2s.time(time_acc_ost), t2s.text()))
