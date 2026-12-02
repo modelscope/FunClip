@@ -123,6 +123,17 @@ if __name__ == "__main__":
             srt_file = save_text_to_file(res_srt, 'srt', output_dir)
             return res_text, res_srt, None, audio_state, text_file, srt_file
     
+    def clip_audio(dest_text, speaker, start_ost, end_ost, state, output_dir, ranges_ms=None):
+        samples = None
+        if ranges_ms is not None:
+            rate = state['audio_input'][0]
+            samples = [[start * rate // 1000, end * rate // 1000]
+                       for start, end in ranges_ms if start < end]
+        audio, message, subtitles = audio_clipper.clip(
+            dest_text, start_ost, end_ost, state, dest_spk=speaker, output_dir=output_dir,
+            timestamp_list=samples, require_match=True)
+        return None, audio, message, subtitles
+
     def mix_clip(dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         output_dir = output_dir.strip()
         if not len(output_dir):
@@ -134,9 +145,7 @@ if __name__ == "__main__":
                 dest_text, start_ost, end_ost, video_state, dest_spk=video_spk_input, output_dir=output_dir)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
-            (sr, res_audio), message, clip_srt = audio_clipper.clip(
-                dest_text, start_ost, end_ost, audio_state, dest_spk=video_spk_input, output_dir=output_dir)
-            return None, (sr, res_audio), message, clip_srt
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir)
     
     def video_clip_addsub(dest_text, video_spk_input, start_ost, end_ost, state, output_dir, font_size, font_color):
         output_dir = output_dir.strip()
@@ -185,10 +194,7 @@ if __name__ == "__main__":
                 dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=False)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
-            (sr, res_audio), message, clip_srt = audio_clipper.clip(
-                dest_text, start_ost, end_ost, audio_state, 
-                dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=False)
-            return None, (sr, res_audio), message, clip_srt
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
     
     def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         timestamp_list = extract_timestamps(LLM_res)
@@ -203,10 +209,7 @@ if __name__ == "__main__":
                 dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=True)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
-            (sr, res_audio), message, clip_srt = audio_clipper.clip(
-                dest_text, start_ost, end_ost, audio_state, 
-                dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=True)
-            return None, (sr, res_audio), message, clip_srt
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
     
     # gradio interface
     theme = gr.Theme.load("funclip/utils/theme.json")

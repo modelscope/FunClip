@@ -94,6 +94,20 @@ def test_launcher_does_not_patch_dependencies_or_retry_with_public_share():
 
 @pytest.mark.parametrize("options, expected_sizes", [([], [3, 1, 1]), (["--no-examples"], [])])
 def test_local_upload_and_optional_demo_gallery(monkeypatch, options, expected_sizes):
+    _, config, gallery_sizes = _load_launcher(monkeypatch, options)
+    assert gallery_sizes == expected_sizes
+    labels = {c["id"]: c["props"].get("label") or c["props"].get("value") for c in config["components"]}
+    assert any("Video Input" in str(label) for label in labels.values())
+    assert any("Audio Input" in str(label) for label in labels.values())
+    for button, output in ((" | ASR", "Recognition Result"), (" | Clip", "Video Clipped")):
+        assert any(
+            any(event == "click" and str(labels.get(i)).endswith(button) for i, event in dep["targets"])
+            and any(output in str(labels[i]) for i in dep["outputs"])
+            for dep in config["dependencies"]
+        )
+
+
+def _load_launcher(monkeypatch, options):
     monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
     import gradio as gr
 
@@ -125,15 +139,33 @@ def test_local_upload_and_optional_demo_gallery(monkeypatch, options, expected_s
     monkeypatch.chdir(ROOT)
     monkeypatch.syspath_prepend(str(LAUNCH_PATH.parent))
     monkeypatch.setattr(sys, "argv", [str(LAUNCH_PATH), *options])
-    runpy.run_path(str(LAUNCH_PATH), run_name="__main__")
-    assert gallery_sizes == expected_sizes
+    namespace = runpy.run_path(str(LAUNCH_PATH), run_name="__main__")
     config, = configs
-    labels = {c["id"]: c["props"].get("label") or c["props"].get("value") for c in config["components"]}
-    assert any("Video Input" in str(label) for label in labels.values())
-    assert any("Audio Input" in str(label) for label in labels.values())
-    for button, output in ((" | ASR", "Recognition Result"), (" | Clip", "Video Clipped")):
-        assert any(
-            any(event == "click" and str(labels.get(i)).endswith(button) for i, event in dep["targets"])
-            and any(output in str(labels[i]) for i in dep["outputs"])
-            for dep in config["dependencies"]
+    return namespace, config, gallery_sizes
+
+
+@pytest.mark.parametrize("callback", ["mix_clip", "AI_clip", "AI_clip_subti"])
+def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch, callback):
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    state = {"audio_input": (16000, object())}
+    selected = (16000, object())
+    calls = []
+
+    def clip(text, start, end, audio_state, dest_spk=None, output_dir=None,
+             timestamp_list=None, *, require_match=False):
+        assert require_match and audio_state is state
+        assert (start, end, dest_spk, output_dir) == (0, 100, "", None)
+        calls.append(timestamp_list)
+        if timestamp_list == [] or (timestamp_list is None and not text):
+            return None, "No audio selected", ""
+        return selected, "Selected", "SRT"
+
+    ns["audio_clipper"].clip.side_effect = clip
+    for valid in (True, False):
+        args = ["text" if valid else "", "", 0, 100, None, state, ""]
+        if callback != "mix_clip":
+            args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "no time range")
+        assert ns[callback](*args) == (
+            (None, selected, "Selected", "SRT") if valid else (None, None, "No audio selected", "")
         )
+    assert calls == ([None, None] if callback == "mix_clip" else [[[16000, 32000]], []])
