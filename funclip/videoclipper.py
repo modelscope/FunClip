@@ -175,7 +175,8 @@ class VideoClipper():
         state['sentences'] = sentence_info
         return res_text, res_srt, state
 
-    def clip(self, dest_text, start_ost, end_ost, state, dest_spk=None, output_dir=None, timestamp_list=None):
+    def clip(self, dest_text, start_ost, end_ost, state, dest_spk=None, output_dir=None, timestamp_list=None,
+             *, require_match=False):
         # get from state
         audio_input = state['audio_input']
         recog_res_raw = state['recog_res_raw']
@@ -246,6 +247,8 @@ class VideoClipper():
         else:
             message = "No period found in the speech, return raw speech. You may check the recognition result and try other destination text." + log_append
             res_audio = data
+        if require_match and (not len(ts) or not res_audio.size):
+            return None, "No audio selected. Check the transcript and start/end offsets." + log_append, ""
         return (sr, res_audio), message, clip_srt
 
     def video_recog(self, video_filename, sd_switch='no', hotwords="", output_dir=None):
@@ -472,6 +475,39 @@ def get_parser():
     return parser
 
 
+def _publish_clip_pair(media, subtitle, staged_media, staged_subtitle, *, exclusive):
+    with ExitStack() as rollback:
+        if exclusive:
+            for path in (media, subtitle):
+                try:
+                    path.touch(exist_ok=False)
+                except FileExistsError:
+                    raise SystemExit(f"Output already exists: {path}") from None
+                rollback.callback(path.unlink)
+        os.replace(staged_media, media)
+        os.replace(staged_subtitle, subtitle)
+        rollback.pop_all()
+
+
+def _export_cli_audio(clipper, state, output, dest_text, dest_spk, start_ost, end_ost):
+    if output.suffix.lower() != ".wav":
+        raise SystemExit("Audio --output_file must end with .wav")
+    subtitle = output.with_suffix(".srt")
+    selected, message, srt = clipper.clip(
+        dest_text, start_ost, end_ost, state, dest_spk=dest_spk, require_match=True)
+    if selected is None:
+        raise SystemExit(message)
+    rate, samples = selected
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "clip.wav"
+        sf.write(staged, samples, rate)
+        staged_srt = staged.with_suffix(".srt")
+        staged_srt.write_text(srt, encoding="utf-8")
+        _publish_clip_pair(output, subtitle, staged, staged_srt, exclusive=True)
+    logging.info("Clipping Log: %s", message)
+    logging.warning("Saved clipped audio to %s and subtitles to %s", output, subtitle)
+
+
 def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost):
     source = Path(file)
     if output_file is None:
@@ -497,19 +533,7 @@ def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, st
         logging.warning("Clipping Log: %s", message)
         staged_srt = Path(tmp) / "clip.srt"
         staged_srt.write_text(srt, encoding="utf-8")
-        with ExitStack() as rollback:
-            if output_file is not None:
-                # Reserve both names exclusively, even if another export began
-                # after the initial check. Roll back only names we created.
-                for path in (video, subtitle):
-                    try:
-                        path.touch(exist_ok=False)
-                    except FileExistsError:
-                        raise SystemExit(f"Output already exists: {path}") from None
-                    rollback.callback(path.unlink)
-            os.replace(rendered, video)
-            os.replace(staged_srt, subtitle)
-            rollback.pop_all()
+        _publish_clip_pair(video, subtitle, rendered, staged_srt, exclusive=output_file is not None)
     logging.warning("Saved clipped video to %s and subtitles to %s", video, subtitle)
 
 
@@ -569,17 +593,8 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
             state = load_state(output_dir)
             wav, sr = librosa.load(file, sr=16000)
             state['audio_input'] = (sr, wav)
-            (sr, audio), message, srt_clip = audio_clipper.clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
-            if output_file is None:
-                output_file = output_dir + '/result.wav'
-            clip_srt_file = output_file[:-3] + 'srt'
-            logging.warning(message)
-            sf.write(output_file, audio, 16000)
-            assert output_file.endswith('.wav'), "output_file must ends with '.wav'"
-            logging.warning("Save clipped wav file to {}".format(output_file))
-            with open(clip_srt_file, 'w') as fout:
-                fout.write(srt_clip)
-                logging.warning("Write clipped subtitle to {}".format(clip_srt_file))
+            output = Path(output_file) if output_file is not None else Path(output_dir) / "result.wav"
+            _export_cli_audio(audio_clipper, state, output, dest_text, dest_spk, start_ost, end_ost)
         if mode == 'video':
             state = load_state(output_dir)
             _export_cli_video(audio_clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost)
