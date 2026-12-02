@@ -1,4 +1,4 @@
-name: Check source and packaged video export
+name: Check source and packaged audio and video export
 description: Build both FunClip release archives and exercise the CLI inside each one.
 outputs:
   sha256:
@@ -20,7 +20,10 @@ runs:
       shell: bash
       env:
         HF_HUB_OFFLINE: "1"
-      run: python -m pytest -q tests/test_cli_audio_clip.py tests/test_cli_video_clip.py tests/test_video_recognition_audio.py tests/test_subtitle_boundaries.py
+      run: >-
+        python -m pytest -q
+        tests/test_cli_audio_clip.py tests/test_cli_video_clip.py tests/test_video_recognition_audio.py
+        tests/test_audio_normalization.py tests/test_audio_clip_subtitle_timeline.py tests/test_subtitle_boundaries.py
     - name: Test the CLI from both built archives
       id: archives
       shell: bash
