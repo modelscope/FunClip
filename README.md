@@ -82,17 +82,22 @@ ImageMagick is only needed for the legacy demo or a custom MoviePy 1.x `TextClip
 ## Use FunClip
 
 ### A. Use FunClip as local Gradio Service
-You can establish your own FunClip service which is same as [Modelscope Space](https://modelscope.cn/studios/iic/funasr_app_clipvideo/summary) as follow:
+#### Make your first clip from a spoken line
+
+From the root of this source checkout, activate the FunClip environment from **Install**. Have a short video you are allowed to process and the corresponding Paraformer models ready. For Mandarin speech run:
 ```shell
-python funclip/launch.py
-# '-m fun-asr-nano' for the flagship Fun-ASR-Nano model (Mandarin, English,
-# Japanese, 7 Chinese dialect groups, and 26 regional accents)
-# '-m sensevoice' for SenseVoice model (multilingual ASR + emotion + audio event detection)
-# '--model moss' for OpenMOSS long-form ASR + anonymous speaker labels + timestamps
-# '-l en' for English audio recognize
-# '-p xxx' for setting port number
-# '-s True' for establishing service for public accessing
+python funclip/launch.py --no-examples
 ```
+
+For English speech add `-l en` and use the English model. Open `http://127.0.0.1:7860` on the same machine. The server stays local by default; no public share link or LLM key is needed. `--no-examples` skips downloading the hosted demo media, not model weights. A first model download needs permission and network access. Older source archives without this option need a newer checkout; check with `python funclip/launch.py --help`.
+
+1. Choose your video in **Video Input**. A preview means the file is loaded, not transcribed. Click **ASR** and wait for text in **Recognition Result**.
+2. In **Text/Speaker Clipping**, copy one continuous phrase from that result into **Text to Clip**. Click **Clip**. Choose **Clip+Subtitles** instead to burn captions into the video.
+3. Play **Video Clipped** and check the clipped SRT against the phrase you chose. Its times refer to the clip. If the clipping log reports no match, copy the words from this transcript, not from memory.
+
+For a speaker selection, use the recognition button with speaker labels and enter the returned speaker ID rather than a phrase. To use the hosted demo gallery instead of your own file, omit `--no-examples` and allow network access to the example media.
+
+<img src="docs/images/guide.jpg"/>
 
 #### Model selection quick start
 
@@ -119,15 +124,6 @@ MOSS_API_KEY=replace-me python funclip/launch.py --model moss
 MOSS performs segmentation and speaker diarization end to end. Its `spkS01`, `spkS02`, ... values are anonymous speaker labels within the current recording; the model does not identify a known person, verify an enrolled voiceprint, or guarantee label continuity across separate recordings. Do not attach an external `vad_model` or `spk_model`, because chunking would break consistent speaker assignment within the recording. Its timestamps are segment-level: SRT, speaker clipping, and LLM timestamp clipping are supported, while precise arbitrary text clipping still requires Paraformer's token timestamps. FunClip currently exposes the vLLM path because it is compatible with the standard Transformers 4.x environment and has an end-to-end tested OpenAI transcription contract.
 
 If you only need offline speech transcription on CPU or edge devices and do not need FunClip's video clipping UI, use the FunASR llama.cpp / GGUF runtime instead: [funasr.com/llama-cpp](https://www.funasr.com/llama-cpp.html) · [Fun-ASR-Nano-GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) · [SenseVoiceSmall-GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF).
-
-then visit ```localhost:7860``` you will get a Gradio service like below and you can use FunClip following the steps:
-
-- Step1: Upload your video file (or try the example videos below)
-- Step2: Copy the text segments you need to 'Text to Clip'
-- Step3: Adjust subtitle settings (if needed)
-- Step4: Click 'Clip' or 'Clip and Generate Subtitles'
-
-<img src="docs/images/guide.jpg"/>
 
 Follow the guide below to explore LLM based clipping:
 

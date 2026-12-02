@@ -85,16 +85,23 @@ FunClip 当前模型与字幕兼容路径需要 `funasr>=1.4.9`，其中包括 M
 
 ### A.在本地启动Gradio服务
 
+#### 按一句台词剪出第一个片段
+
+在当前源码的仓库根目录，激活上文安装好的 FunClip 环境。准备一段有权处理的短视频，以及对应的 Paraformer 模型。普通话视频用：
 ```shell
-python funclip/launch.py
-# '-m fun-asr-nano' 使用旗舰版 Fun-ASR-Nano（普通话、英语、日语、
-# 7 类中文方言和 26 种地域口音）
-# '-m sensevoice' 使用 SenseVoice 模型（多语种 ASR + 情绪识别 + 音频事件检测）
-# '--model moss' 使用 OpenMOSS 长音频 ASR + 匿名说话人标签 + 时间戳
-# '-l en' for English audio recognize
-# '-p xxx' for setting port number
-# '-s True' for establishing service for public accessing
+python funclip/launch.py --no-examples
 ```
+
+英文语音请加 `-l en` 并准备英文模型。在同一台机器上打开 `http://127.0.0.1:7860`。默认只监听本机，不用开公网分享，也不需要 LLM 密钥。`--no-examples` 只跳过联网获取演示素材，不会替你准备模型权重。首次下载模型需要联网并获得许可。可用 `python funclip/launch.py --help` 查看当前源码是否支持此选项；不支持的旧归档需换用新版源码。
+
+1. 在 **视频输入** 中选择视频。出现预览只表示文件已载入，不表示识别完成。点击 **识别（ASR）**，等 **识别结果** 中出现文字。
+2. 切到 **根据文本/说话人裁剪**，从识别结果复制一句连续原文到 **待裁剪文本**，点击 **裁剪**。需要把字幕烧录到画面上时，改点 **裁剪+字幕**。
+3. 播放 **裁剪结果**，核对片段和裁剪部分的 SRT 字幕是否对应所选台词。字幕时间相对于新片段。若裁剪信息提示没有匹配，先从本次识别结果重新复制原文。
+
+按说话人剪辑时，先用“识别+区分说话人”，再填写识别结果里的说话人 ID，而不是台词。若想用在线演示素材代替自己的文件，可去掉 `--no-examples`，并允许获取示例媒体。
+
+<img src="docs/images/guide.jpg"/>
+
 #### 模型选择快速开始
 
 | 场景 | 启动命令 |
@@ -120,16 +127,6 @@ MOSS_API_KEY=replace-me python funclip/launch.py --model moss
 MOSS 端到端完成分段与说话人分离。`spkS01`、`spkS02` 等值只是当前录音内的匿名说话人标签，不能识别已知人物、验证已注册声纹，也不保证跨录音保持同一标签。不要再配置外部 `vad_model` 或 `spk_model`，否则切块会破坏单次录音内的标签一致性。它提供段级时间戳，适合生成 SRT、按说话人剪辑以及 LLM 按时间剪辑；任意文本的精确剪辑仍应使用带 token 时间戳的 Paraformer。FunClip 当前只开放 vLLM 路径，因为它兼容标准 Transformers 4.x 环境，并且已经通过 OpenAI 转写接口的端到端测试。
 
 如果你只需要在 CPU 或边缘设备上离线转写语音，而不需要 FunClip 的视频剪辑界面，请优先使用 FunASR llama.cpp / GGUF 运行时：[funasr.com/llama-cpp](https://www.funasr.com/llama-cpp.html) · [Fun-ASR-Nano-GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) · [SenseVoiceSmall-GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF)。
-
-随后在浏览器中访问```localhost:7860```即可看到如下图所示的界面，按如下步骤即可进行视频剪辑
-1. 上传你的视频（或使用下方的视频用例）
-2. （可选）设置热词，设置文件输出路径（保存识别结果、视频等）
-3. 点击识别按钮获取识别结果，或点击识别+区分说话人在语音识别基础上识别说话人ID
-4. 将识别结果中的选段复制到对应位置，或者将说话人ID输入到对应为止
-5. （可选）配置剪辑参数，偏移量与字幕设置等
-6. 点击“裁剪”或“裁剪+字幕”按钮
-
-<img src="docs/images/guide.jpg"/>
 
 使用大语言模型裁剪请参考如下教程
 
