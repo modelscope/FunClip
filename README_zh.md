@@ -171,6 +171,14 @@ python funclip/videoclipper.py --stage 2 \
 
 这条**第二阶段视频剪辑**命令退出码为 0 时，应同时得到 `./output/res.mp4` 和 `./output/res.srt`。使用 `--output_file` 时请选择新文件名：已有的视频或同名字幕均不会被覆盖。未匹配到文字时，命令以非零状态退出，不生成这两个文件；请先从已保存的转写结果核对选词，再重试。
 
+**如果要剪音频（当前源码）：** 先对自己的录音完成第一阶段识别。第二阶段使用同一份录音和识别结果目录。例如，文件名是 `talk.wav`，保存的转写中有“你好”，可以这样剪：
+
+```sh
+python funclip/videoclipper.py --stage 2 --lang zh --file talk.wav --output_dir ./output --dest_text '你好' --output_file ./output/quote.wav
+```
+
+这一步读取已保存的时间戳，不会重新识别。成功后会同时得到 `quote.wav` 和 `quote.srt`；不指定输出路径时，则写入识别目录下的 `result.wav` 和 `result.srt`。两个文件名都必须是新的。未匹配到文字或偏移后没有剩余音频时，命令以非零状态退出，不会把原录音当作剪辑结果。请核对所选文字、偏移或输出文件名后再试。
+
 ### C.通过创空间与Space体验FunClip
 
 [FunClip@Modelscope创空间⭐](https://modelscope.cn/studios/iic/funasr_app_clipvideo/summary)
