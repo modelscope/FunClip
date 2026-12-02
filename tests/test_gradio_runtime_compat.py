@@ -2,6 +2,12 @@
 
 import ast
 from pathlib import Path
+import runpy
+import sys
+from types import ModuleType
+from unittest.mock import Mock
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCH_PATH = ROOT / "funclip" / "launch.py"
@@ -84,3 +90,50 @@ def test_launcher_does_not_patch_dependencies_or_retry_with_public_share():
 
     assert len(launch_calls) == 1
     assert patched_attributes == []
+
+
+@pytest.mark.parametrize("options, expected_sizes", [([], [3, 1, 1]), (["--no-examples"], [])])
+def test_local_upload_and_optional_demo_gallery(monkeypatch, options, expected_sizes):
+    monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
+    import gradio as gr
+
+    # Exercise the launcher and actual Gradio component graph without loading
+    # optional recognition/provider packages, downloading media or listening.
+    for module, name in (
+        ("funasr", "AutoModel"), ("videoclipper", "VideoClipper"),
+        ("model_selection", "create_asr_model"), ("llm.openai_api", "openai_call"),
+        ("llm.qwen_api", "call_qwen_model"), ("llm.g4f_openai_api", "g4f_openai_call"),
+        ("llm.litellm_api", "litellm_call"), ("llm.twelvelabs_api", "call_twelvelabs_pegasus"),
+    ):
+        stub = ModuleType(module)
+        setattr(stub, name, Mock())
+        monkeypatch.setitem(sys.modules, module, stub)
+    gallery_sizes = []
+    configs = []
+
+    def examples(items, inputs, **kwargs):
+        assert all(url.startswith("https://") for url in items)
+        assert len(inputs) == 1 and isinstance(inputs[0], (gr.Audio, gr.Video))
+        gallery_sizes.append(len(items))
+
+    def launch(blocks, **kwargs):
+        assert kwargs["server_name"] == "127.0.0.1" and not kwargs["share"]
+        configs.append(blocks.get_config_file())
+
+    monkeypatch.setattr(gr, "Examples", examples)
+    monkeypatch.setattr(gr.Blocks, "launch", launch)
+    monkeypatch.chdir(ROOT)
+    monkeypatch.syspath_prepend(str(LAUNCH_PATH.parent))
+    monkeypatch.setattr(sys, "argv", [str(LAUNCH_PATH), *options])
+    runpy.run_path(str(LAUNCH_PATH), run_name="__main__")
+    assert gallery_sizes == expected_sizes
+    config, = configs
+    labels = {c["id"]: c["props"].get("label") or c["props"].get("value") for c in config["components"]}
+    assert any("Video Input" in str(label) for label in labels.values())
+    assert any("Audio Input" in str(label) for label in labels.values())
+    for button, output in ((" | ASR", "Recognition Result"), (" | Clip", "Video Clipped")):
+        assert any(
+            any(event == "click" and str(labels.get(i)).endswith(button) for i, event in dep["targets"])
+            and any(output in str(labels[i]) for i in dep["outputs"])
+            for dep in config["dependencies"]
+        )
