@@ -20,7 +20,7 @@ runs:
       shell: bash
       env:
         HF_HUB_OFFLINE: "1"
-      run: python -m pytest -q tests/test_cli_video_clip.py
+      run: python -m pytest -q tests/test_cli_video_clip.py tests/test_video_recognition_audio.py
     - name: Test the CLI from both built archives
       id: archives
       shell: bash

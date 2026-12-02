@@ -249,36 +249,30 @@ class VideoClipper():
         return (sr, res_audio), message, clip_srt
 
     def video_recog(self, video_filename, sd_switch='no', hotwords="", output_dir=None):
-        video = mpy.VideoFileClip(video_filename)
-        # Extract the base name, add '_clip.mp4', and 'wav'
+        base_name = os.path.splitext(video_filename)[0]
         if output_dir is not None:
             os.makedirs(output_dir, exist_ok=True)
-            _, base_name = os.path.split(video_filename)
-            base_name, _ = os.path.splitext(base_name)
-            clip_video_file = base_name + '_clip.mp4'
-            audio_file = base_name + '.wav'
-            audio_file = os.path.join(output_dir, audio_file)
-        else:
-            base_name, _ = os.path.splitext(video_filename)
-            clip_video_file = base_name + '_clip.mp4'
-            audio_file = base_name + '.wav'
+            base_name = os.path.basename(base_name)
 
-        if video.audio is None:
-            logging.error("No audio information found.")
-            sys.exit(1)
+        with ExitStack() as cleanup:
+            video = mpy.VideoFileClip(video_filename)
+            cleanup.callback(video.close)
+            if video.audio is None:
+                logging.error("No audio information found.")
+                sys.exit(1)
 
-        video.audio.write_audiofile(audio_file)
-        wav = librosa.load(audio_file, sr=16000)[0]
-        # delete the audio file after processing
-        if os.path.exists(audio_file):
-            os.remove(audio_file)
-        state = {
-            'video_filename': video_filename,
-            'clip_video_file': clip_video_file,
-            'video': video,
-        }
-        # res_text, res_srt = self.recog((16000, wav), state)
-        return self.recog((16000, wav), sd_switch, state, hotwords, output_dir)
+            with tempfile.TemporaryDirectory(prefix="funclip-audio-") as tmp:
+                audio_file = os.path.join(tmp, "audio.wav")
+                video.audio.write_audiofile(audio_file)
+                wav = librosa.load(audio_file, sr=16000)[0]
+            state = {
+                'video_filename': video_filename,
+                'clip_video_file': base_name + '_clip.mp4',
+                'video': video,
+            }
+            result = self.recog((16000, wav), sd_switch, state, hotwords, output_dir)
+            cleanup.pop_all()  # The returned state keeps the reader for video_clip.
+            return result
 
     def video_clip(self, 
                    dest_text, 
