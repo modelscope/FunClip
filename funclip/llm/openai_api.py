@@ -24,10 +24,21 @@ ORCAROUTER_MODEL_PREFIX = "orcarouter/"
 CHEAPER_INFERENCE_API_BASE = "https://api.cheaperinference.com/v1"
 CHEAPER_INFERENCE_MODEL_PREFIX = "cheaperinference/"
 
+# OpenRouter is an OpenAI-compatible model router. Model IDs carry a
+# provider/model slug (e.g. `openai/gpt-4o-mini`), so the `openrouter/`
+# prefix is stripped before calling the gateway.
+OPENROUTER_API_BASE = "https://openrouter.ai/api/v1"
+OPENROUTER_MODEL_PREFIX = "openrouter/"
+OPENROUTER_DEFAULT_HEADERS = {
+    "HTTP-Referer": "https://github.com/modelscope/FunClip",
+    "X-OpenRouter-Title": "FunClip",
+}
+
 
 def _resolve_model_config(model):
     base_url = None
     api_key_env = None
+    default_headers = None
 
     if model.startswith(ATLASCLOUD_MODEL_PREFIX):
         model = model[len(ATLASCLOUD_MODEL_PREFIX):]
@@ -68,12 +79,23 @@ def _resolve_model_config(model):
         if not base_url:
             base_url = CHEAPER_INFERENCE_API_BASE
         api_key_env = "CHEAPER_INFERENCE_API_KEY"
+    elif model.startswith(OPENROUTER_MODEL_PREFIX):
+        model = model[len(OPENROUTER_MODEL_PREFIX):].strip()
+        if not model:
+            raise ValueError(
+                "Model name is empty after stripping openrouter/ prefix"
+            )
+        base_url = os.environ.get("OPENROUTER_API_BASE", OPENROUTER_API_BASE).strip()
+        if not base_url:
+            base_url = OPENROUTER_API_BASE
+        api_key_env = "OPENROUTER_API_KEY"
+        default_headers = dict(OPENROUTER_DEFAULT_HEADERS)
     elif model.startswith("deepseek"):
         base_url = "https://api.deepseek.com"
     elif model.startswith("gpt-3.5-turbo"):
         base_url = "https://api.moonshot.cn/v1"
 
-    return model, base_url, api_key_env
+    return model, base_url, api_key_env, default_headers
 
 
 if __name__ == '__main__':
@@ -99,7 +121,7 @@ def openai_call(apikey,
                 model="gpt-3.5-turbo", 
                 user_content="如何做西红柿炖牛腩？", 
                 system_content=None):
-    model, base_url, api_key_env = _resolve_model_config(model)
+    model, base_url, api_key_env, default_headers = _resolve_model_config(model)
     if not apikey and api_key_env:
         apikey = os.environ.get(api_key_env, "").strip()
         if not apikey:
@@ -107,11 +129,14 @@ def openai_call(apikey,
                 f"Missing API key: pass apikey or set {api_key_env}"
             )
 
-    client = OpenAI(
+    client_kwargs = {
         # This is the default and can be omitted
-        api_key=apikey,
-        base_url=base_url
-    )
+        "api_key": apikey,
+        "base_url": base_url,
+    }
+    if default_headers:
+        client_kwargs["default_headers"] = default_headers
+    client = OpenAI(**client_kwargs)
     if system_content is not None and len(system_content.strip()):
         messages = [
             {'role': 'system', 'content': system_content},
