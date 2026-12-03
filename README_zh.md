@@ -146,6 +146,12 @@ FunClip 也可以将 LLM 智能裁剪发送到 [Cheaper Inference](https://cheap
 
 也可以不填 UI，而是设置 `CHEAPER_INFERENCE_API_KEY` 环境变量（可选 `CHEAPER_INFERENCE_API_BASE`，默认为 `https://api.cheaperinference.com/v1`）。Key 可在 https://cheaperinference.com/signup 获取。
 
+#### 使用 OpenRouter 作为 LLM 网关（可选）
+
+FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.ai)——一个 OpenAI 兼容的模型路由网关，通过单一接口访问多家厂商的模型。在 **LLM Model Name** 下拉框选择任意 `openrouter/` 模型（或直接输入自定义的 `openrouter/<provider>/<model>` 模型 ID，例如 `openrouter/openai/gpt-4o-mini`），在 **APIKEY** 输入框粘贴 OpenRouter API key，点击“LLM推理”。FunClip 会去掉 `openrouter/` 前缀，携带 `HTTP-Referer` 和 `X-OpenRouter-Title` 来源标识请求头（`HTTP-Referer: https://github.com/modelscope/FunClip`、`X-OpenRouter-Title: FunClip`，用于向 OpenRouter 标识本应用），把字幕与 prompt 发送到 `https://openrouter.ai/api/v1/chat/completions`，返回的分段与现有“AI Clip”按钮完全兼容。
+
+也可以不填 UI，而是设置 `OPENROUTER_API_KEY` 环境变量（可选 `OPENROUTER_API_BASE`，默认为 `https://openrouter.ai/api/v1`）。Key 可在 https://openrouter.ai/keys 获取。
+
 ### B.通过命令行调用使用FunClip的相关功能
 ```shell
 # 下载下面命令用到的示例视频
