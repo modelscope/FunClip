@@ -148,7 +148,7 @@ class VideoClipper():
             data = librosa.resample(data, orig_sr=sr, target_sr=16000)
             sr = 16000
         state['audio_input'] = (sr, data)
-        if sd_switch == 'Yes':
+        if str(sd_switch).lower() == 'yes':
             rec_result = self.funasr_model.generate(data, 
                                                     return_spk_res=True,
                                                     return_raw_text=True, 
