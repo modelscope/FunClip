@@ -194,6 +194,8 @@ python funclip/videoclipper.py --stage 2 --lang en --file talk.wav --output_dir 
 
 This step reads the saved timing; it does not run recognition again. Success writes both `quote.wav` and `quote.srt`. Without `--output_file`, the names are `result.wav` and `result.srt` in the state directory. Neither name may already exist. A missing match or offsets that leave no audio cause a nonzero exit, not an export of the original recording. Check your selection or choose a fresh output name before retrying.
 
+To clip by speaker instead, replace `--dest_text later` with `--dest_spk spk0` **only if your recognition result lists that ID**. A speaker selection takes priority over text for both audio and video. Without speaker labels, FunClip stops instead of exporting a text match. Use text alone, or recognize the recording with speaker labels first. Leaving the selection blank does not mean “export everything.”
+
 <a name="Community"></a>
 ## Community Communication🍟
 

@@ -81,6 +81,16 @@ class CLIClipTests(unittest.TestCase):
                 self.assertEqual(existing.read_bytes(), b"existing user output")
                 self.assertEqual(list(dest.iterdir()), [existing])
 
+    def test_missing_speaker_labels_do_not_render_the_matching_text(self):
+        dest = self.root / "export"
+        dest.mkdir()
+        proc = self.clip(self.root / "state", ["early", "later"], "later",
+                         "--dest_spk", "spk0", "--output_file", dest / "wrong.mp4")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("speaker labels", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(list(dest.iterdir()), [])
+
     def test_default_paths_still_work_without_output_file(self):
         proc = self.clip(self.root / "state", ["早", "晚"], "晚")
         self.assertEqual(proc.returncode, 0, proc.stderr)
