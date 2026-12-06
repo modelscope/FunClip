@@ -31,7 +31,8 @@ def recording(tmp_path):
 def clip(source, state, text, *args):
     return subprocess.run(
         [sys.executable, str(CLI), "--stage", "2", "--lang", "en", "--file", str(source),
-         "--output_dir", str(state), "--dest_text", text, *map(str, args)],
+         "--output_dir", str(state), *(["--dest_text", text] if text is not None else []),
+         *map(str, args)],
         capture_output=True, text=True, timeout=60,
     )
 
@@ -77,6 +78,44 @@ def test_default_output_cannot_replace_input(recording):
     assert result.returncode != 0 and "already exists" in result.stderr
     assert source.read_bytes() == before
     assert not (state / "result.srt").exists()
+
+
+@pytest.mark.parametrize("query", [None, "", "  #，。!#[10,20]"])
+def test_missing_selection_explains_what_to_supply(recording, query):
+    source, state, _ = recording
+    result = clip(source, state, query)
+    assert result.returncode != 0
+    assert "text or speaker" in result.stderr and "Traceback" not in result.stderr
+    assert not (state / "result.wav").exists() and not (state / "result.srt").exists()
+
+
+@pytest.mark.parametrize("query", [None, "later"])
+def test_speaker_request_without_labels_never_exports_matching_text(recording, query):
+    source, state, _ = recording
+    result = clip(source, state, query, "--dest_spk", "spk0")
+    assert result.returncode != 0
+    assert "speaker labels" in result.stderr and "Traceback" not in result.stderr
+    assert not (state / "result.wav").exists() and not (state / "result.srt").exists()
+
+
+def test_speaker_labels_take_priority_over_matching_text(recording):
+    source, state, samples = recording
+    (state / "sd_sentences").write_text(repr([
+        {"spk": 0, "timestamp": [[0, 1000]]}, {"spk": 1, "timestamp": [[1000, 2000]]},
+    ]), encoding="utf-8")
+    result = clip(source, state, "later", "--dest_spk", "spk0")
+    assert result.returncode == 0, result.stderr
+    exported, _ = sf.read(state / "result.wav", dtype="int16")
+    np.testing.assert_array_equal(exported, samples[:16000])
+    assert (state / "result.srt").read_text().strip().endswith("early")
+
+
+def test_empty_fragments_do_not_discard_a_valid_selection(recording):
+    source, state, samples = recording
+    result = clip(source, state, "#。#later##")
+    assert result.returncode == 0, result.stderr
+    exported, _ = sf.read(state / "result.wav", dtype="int16")
+    np.testing.assert_array_equal(exported, samples[16000:])
 
 
 def test_invalid_extension_cannot_create_an_audio_file(recording):

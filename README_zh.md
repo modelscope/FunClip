@@ -185,6 +185,8 @@ python funclip/videoclipper.py --stage 2 --lang zh --file talk.wav --output_dir 
 
 这一步读取已保存的时间戳，不会重新识别。成功后会同时得到 `quote.wav` 和 `quote.srt`；不指定输出路径时，则写入识别目录下的 `result.wav` 和 `result.srt`。两个文件名都必须是新的。未匹配到文字或偏移后没有剩余音频时，命令以非零状态退出，不会把原录音当作剪辑结果。请核对所选文字、偏移或输出文件名后再试。
 
+要按说话人剪辑，把 `--dest_text '你好'` 换成 `--dest_spk spk0`，其中 `spk0` 要换成这段录音识别结果里实际出现的编号。对音频和视频，同时填说话人和文字时，以说话人为准。如果识别结果没有说话人标注，FunClip 会停止，不会改按文字导出。此时可以只填文字，或先重新识别并生成说话人标注。留空不会导出整段录音。
+
 ### C.通过创空间与Space体验FunClip
 
 [FunClip@Modelscope创空间⭐](https://modelscope.cn/studios/iic/funasr_app_clipvideo/summary)

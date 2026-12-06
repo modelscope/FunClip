@@ -26,7 +26,7 @@ except ImportError:
     from subtitle_renderer import make_text_clip
 from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list
 from utils.argparse_tools import ArgumentParser, get_commandline_args
-from utils.trans_utils import pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
+from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
 
 
 MAX_SUBTITLE_DURATION_MS = 8000
@@ -123,6 +123,44 @@ def _normalize_recognition_result(result):
     return text, raw_text, timestamp, sentence_info
 
 
+def _selection_ranges(dest_text, dest_spk, state):
+    """Return 16 kHz sample ranges, or None and an actionable selection error."""
+    if dest_spk and dest_spk.strip():
+        labelled = [s for s in state.get("sd_sentences") or [] if s.get("spk") is not None]
+        if not labelled:
+            return None, ("No speaker labels in this recognition result. Select transcript "
+                          "text alone or use recognition with speaker labels.")
+        spans = []
+        for speaker in dest_spk.split("#"):
+            spans.extend(proc_spk(speaker.strip(), labelled))
+        if not spans:
+            return None, "No matching speaker. Choose a speaker ID from this recording."
+        return spans, ""
+
+    spans, warnings = [], []
+    has_text = False
+    for index, fragment in enumerate((dest_text or "").split("#"), start=1):
+        text, bracket, _ = fragment.partition("[")
+        text = text.strip()
+        if not any(not c.isspace() and c not in PUNC_LIST for c in text):
+            continue
+        has_text = True
+        match = re.search(r"\[(\d+),\s*(\d+)\]", fragment) if bracket else None
+        begin, end = map(int, match.groups()) if match else (0, 0)
+        if bracket and not match:
+            warnings.append("(Bracket detected in dest_text but offset time matching failed)")
+        found = proc(state["recog_res_raw"], state["timestamp"], pre_proc(text))
+        spans.extend([a + begin * 16, b + end * 16] for a, b in found)
+        if match and len(found) > 1:
+            warnings.append(
+                f"(offsets detected but No.{index} sub-sentence matched to {len(found)} "
+                "periods in audio, offsets are applied to all periods)"
+            )
+    if not has_text:
+        return None, "No text or speaker selected. Select transcript text or a speaker ID."
+    return spans, (" " + " ".join(warnings)) if warnings else ""
+
+
 class VideoClipper():
     def __init__(self, funasr_model):
         logging.warning("Initializing VideoClipper.")
@@ -183,47 +221,15 @@ class VideoClipper():
              *, require_match=False):
         # get from state
         audio_input = state['audio_input']
-        recog_res_raw = state['recog_res_raw']
-        timestamp = state['timestamp']
         sentences = state['sentences']
         sr, data = audio_input
         data = data.astype(np.float64)
 
         log_append = ""
         if timestamp_list is None:
-            all_ts = []
-            warning_messages = []
-            if dest_spk is None or dest_spk == '' or 'sd_sentences' not in state:
-                for text_index, _dest_text in enumerate(dest_text.split('#'), start=1):
-                    offset_match = None
-                    if '[' in _dest_text:
-                        offset_match = re.search(r'\[(\d+),\s*(\d+)\]', _dest_text)
-                        if offset_match:
-                            offset_b, offset_e = map(int, offset_match.groups())
-                        else:
-                            offset_b, offset_e = 0, 0
-                            warning_messages.append(
-                                "(Bracket detected in dest_text but offset time matching failed)"
-                            )
-                        _dest_text = _dest_text[:_dest_text.find('[')]
-                    else:
-                        offset_b, offset_e = 0, 0
-                    _dest_text = pre_proc(_dest_text)
-                    ts = proc(recog_res_raw, timestamp, _dest_text)
-                    for _ts in ts: all_ts.append([_ts[0]+offset_b*16, _ts[1]+offset_e*16])
-                    if len(ts) > 1 and offset_match:
-                        warning_messages.append(
-                            "(offsets detected but No.{} sub-sentence matched to {} "
-                            "periods in audio, offsets are applied to all periods)".format(
-                                text_index, len(ts)
-                            )
-                        )
-            else:
-                for _dest_spk in dest_spk.split('#'):
-                    ts = proc_spk(_dest_spk, state['sd_sentences'])
-                    for _ts in ts: all_ts.append(_ts)
-            if warning_messages:
-                log_append = " " + " ".join(warning_messages)
+            all_ts, log_append = _selection_ranges(dest_text, dest_spk, state)
+            if all_ts is None:
+                return None, log_append, ""
         else:
             all_ts = timestamp_list
         ts = all_ts
@@ -302,8 +308,6 @@ class VideoClipper():
                    output_dir=None,
                    timestamp_list=None):
         # get from state
-        recog_res_raw = state['recog_res_raw']
-        timestamp = state['timestamp']
         sentences = state['sentences']
         video = state['video']
         clip_video_file = state['clip_video_file']
@@ -311,40 +315,9 @@ class VideoClipper():
         
         log_append = ""
         if timestamp_list is None:
-            all_ts = []
-            warning_messages = []
-            if dest_spk is None or dest_spk == '' or 'sd_sentences' not in state:
-                for text_index, _dest_text in enumerate(dest_text.split('#'), start=1):
-                    offset_match = None
-                    if '[' in _dest_text:
-                        offset_match = re.search(r'\[(\d+),\s*(\d+)\]', _dest_text)
-                        if offset_match:
-                            offset_b, offset_e = map(int, offset_match.groups())
-                        else:
-                            offset_b, offset_e = 0, 0
-                            warning_messages.append(
-                                "(Bracket detected in dest_text but offset time matching failed)"
-                            )
-                        _dest_text = _dest_text[:_dest_text.find('[')]
-                    else:
-                        offset_b, offset_e = 0, 0
-                    # import pdb; pdb.set_trace()
-                    _dest_text = pre_proc(_dest_text)
-                    ts = proc(recog_res_raw, timestamp, _dest_text)
-                    for _ts in ts: all_ts.append([_ts[0]+offset_b*16, _ts[1]+offset_e*16])
-                    if len(ts) > 1 and offset_match:
-                        warning_messages.append(
-                            "(offsets detected but No.{} sub-sentence matched to {} "
-                            "periods in audio, offsets are applied to all periods)".format(
-                                text_index, len(ts)
-                            )
-                        )
-            else:
-                for _dest_spk in dest_spk.split('#'):
-                    ts = proc_spk(_dest_spk, state['sd_sentences'])
-                    for _ts in ts: all_ts.append(_ts)
-            if warning_messages:
-                log_append = " " + " ".join(warning_messages)
+            all_ts, log_append = _selection_ranges(dest_text, dest_spk, state)
+            if all_ts is None:
+                return None, log_append, ""
         else:  # AI clip pass timestamp as input directly
             all_ts = [[i[0]*16.0, i[1]*16.0] for i in timestamp_list]
         
