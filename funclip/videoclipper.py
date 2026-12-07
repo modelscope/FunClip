@@ -238,7 +238,7 @@ class VideoClipper():
         # Output position in samples; kept as an integer and converted per call so
         # summing float durations cannot drift a cue below its millisecond.
         acc_samples = 0
-        clip_srt = ""
+        srt_parts = []
         if len(ts):
             start, end = ts[0]
             start = min(max(0, start+start_ost*16), len(data))
@@ -246,7 +246,7 @@ class VideoClipper():
             res_audio = data[start:end]
             start_end_info = "from {} to {}".format(start/16000, end/16000)
             srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index, time_acc_ost=acc_samples / 16000.0)
-            clip_srt += srt_clip
+            srt_parts.append(srt_clip)
             # Each later region is appended after the audio already concatenated,
             # so its subtitles start at that output time, not at zero. Count the
             # samples actually appended: offsets can clamp a region to start > end,
@@ -259,7 +259,7 @@ class VideoClipper():
                 start_end_info += ", from {} to {}".format(start, end)
                 res_audio = np.concatenate([res_audio, data[start:end]], -1)
                 srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index-1, time_acc_ost=acc_samples / 16000.0)
-                clip_srt += srt_clip
+                srt_parts.append(srt_clip)
                 acc_samples += len(data[start:end])
         if len(ts):
             message = "{} periods found in the speech: ".format(len(ts)) + start_end_info + log_append
@@ -268,7 +268,7 @@ class VideoClipper():
             res_audio = data
         if require_match and (not len(ts) or not res_audio.size):
             return None, "No audio selected. Check the transcript and start/end offsets." + log_append, ""
-        return (sr, res_audio), message, clip_srt
+        return (sr, res_audio), message, "\n".join(filter(None, srt_parts))
 
     def video_recog(self, video_filename, sd_switch='no', hotwords="", output_dir=None):
         base_name = os.path.splitext(video_filename)[0]
@@ -325,7 +325,7 @@ class VideoClipper():
         time_acc_ost = 0.0
         ts = all_ts
         # ts.sort()
-        clip_srt = ""
+        srt_parts = []
         if len(ts):
             if self.lang == 'en' and isinstance(sentences, str):
                 sentences = sentences.split()
@@ -334,8 +334,8 @@ class VideoClipper():
             start, end = start+start_ost/1000.0, end+end_ost/1000.0
             video_clip = video.subclip(start, end)
             start_end_info = "from {} to {}".format(start, end)
-            clip_srt += srt_clip
-            if add_sub:
+            srt_parts.append(srt_clip)
+            if add_sub and subs:
                 generator = lambda txt: make_text_clip(
                     txt, font_size=font_size, color=font_color
                 )
@@ -346,17 +346,13 @@ class VideoClipper():
             for _ts in ts[1:]:
                 start, end = _ts[0] / 16000, _ts[1] / 16000
                 srt_clip, subs, srt_index = generate_srt_clip(sentences, start, end, begin_index=srt_index-1, time_acc_ost=time_acc_ost)
-                if not len(subs):
-                    continue
-                chi_subs = []
-                sub_starts = subs[0][0][0]
-                for sub in subs:
-                    chi_subs.append(((sub[0][0]-sub_starts, sub[0][1]-sub_starts), sub[1]))
                 start, end = start+start_ost/1000.0, end+end_ost/1000.0
                 _video_clip = video.subclip(start, end)
                 start_end_info += ", from {} to {}".format(str(start)[:5], str(end)[:5])
-                clip_srt += srt_clip
-                if add_sub:
+                srt_parts.append(srt_clip)
+                if add_sub and subs:
+                    sub_starts = subs[0][0][0]
+                    chi_subs = [((a-sub_starts, b-sub_starts), text) for (a, b), text in subs]
                     generator = lambda txt: make_text_clip(
                         txt, font_size=font_size, color=font_color
                     )
@@ -387,7 +383,7 @@ class VideoClipper():
             message = "No period found in the video; no output was generated. You may check the recognition result and try other destination text." + log_append
             logging.warning(message)
             srt_clip = ''
-        return clip_video_file, message, clip_srt
+        return clip_video_file, message, "\n".join(filter(None, srt_parts))
 
 
 def get_parser():

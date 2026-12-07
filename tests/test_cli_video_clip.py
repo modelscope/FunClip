@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from moviepy.editor import ColorClip, VideoFileClip, concatenate_videoclips
 
@@ -21,13 +22,14 @@ class CLIClipTests(unittest.TestCase):
         with concatenate_videoclips(parts) as video:
             video.write_videofile(str(self.source), fps=10, audio=False, logger=None)
 
-    def clip(self, state, words, query, *opts):
+    def clip(self, state, words, query, *opts, sentences=None):
         state.mkdir(exist_ok=True)
         spans = [[0, 1000], [1000, 2000]]
         for name, value in {
             "recog_res_raw": " ".join(words),
             "timestamp": repr(spans),
-            "sentences": repr([{"text": w, "timestamp": [t]} for w, t in zip(words, spans)]),
+            "sentences": repr([{"text": w, "timestamp": [t]} for w, t in zip(words, spans)]
+                              if sentences is None else sentences),
         }.items():
             (state / name).write_text(value, encoding="utf-8")
         return subprocess.run(
@@ -67,6 +69,43 @@ class CLIClipTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("No period found", proc.stderr)
         self.assertEqual(list(dest.iterdir()), [])
+
+    def test_uncaptioned_middle_selection_retains_video_and_subtitle_gap(self):
+        output = self.root / "three-ranges.mp4"
+        proc = self.clip(self.root / "state", ["red", "blue"], "red#blue#red",
+                         "--lang", "en", "--output_file", output,
+                         sentences=[{"text": "first", "timestamp": [[0, 500]]},
+                                    {"text": "second", "timestamp": [[500, 1000]]}])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with VideoFileClip(str(output)) as rendered:
+            self.assertAlmostEqual(rendered.duration, 3, delta=0.1)
+            for t, channel in ((0.5, 0), (1.5, 2), (2.5, 0)):
+                rgb = rendered.get_frame(t).mean(axis=(0, 1))
+                self.assertGreater(rgb[channel] - rgb[2 - channel], 150)
+        cues = output.with_suffix(".srt").read_text(encoding="utf-8")
+        self.assertEqual(cues.strip().split("\n\n"), [
+            "1\n00:00:00,000 --> 00:00:00,500\nfirst",
+            "2\n00:00:00,500 --> 00:00:01,000\nsecond",
+            "3\n00:00:02,000 --> 00:00:02,500\nfirst",
+            "4\n00:00:02,500 --> 00:00:03,000\nsecond",
+        ])
+
+    def test_burn_in_with_no_cues_keeps_both_selected_ranges(self):
+        with patch.object(sys, "path", [str(CLI.parent), *sys.path]):
+            from videoclipper import VideoClipper
+        clipper = VideoClipper(None)
+        clipper.lang = "en"
+        with VideoFileClip(str(self.source)) as video:
+            state = {"sentences": [], "video": video, "video_filename": str(self.source),
+                     "clip_video_file": str(self.root / "burn.mp4")}
+            path, _, srt = clipper.video_clip("", 0, 0, state, add_sub=True,
+                                              timestamp_list=[[1000, 2000], [0, 1000]])
+        self.assertEqual(srt, "")
+        with VideoFileClip(path) as rendered:
+            self.assertAlmostEqual(rendered.duration, 2, delta=0.1)
+            for t, channel in ((0.5, 2), (1.5, 0)):
+                rgb = rendered.get_frame(t).mean(axis=(0, 1))
+                self.assertGreater(rgb[channel] - rgb[2 - channel], 150)
 
     def test_existing_explicit_artifacts_are_not_replaced(self):
         for suffix in [".mp4", ".srt"]:

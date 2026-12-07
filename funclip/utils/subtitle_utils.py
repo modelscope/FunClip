@@ -75,7 +75,7 @@ def generate_srt(sentence_list):
 
 def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0):
     start, end = int(_milliseconds(start)), int(_milliseconds(end))
-    srt_total = ''
+    cues = []
     cc = 1 + begin_index
     subs = []
     for _, sent in enumerate(sentence_list):
@@ -91,7 +91,7 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
         if (sent['timestamp'][-1][1] <= end and sent['timestamp'][0][0] > start) or (sent['timestamp'][-1][1] == end and sent['timestamp'][0][0] == start):
             # print("CASE1"); import pdb; pdb.set_trace()
             t2s = Text2SRT(sent['text'], sent['timestamp'], offset=start)
-            srt_total += "{}\n{}".format(cc, t2s.srt(time_acc_ost))
+            cues.append("{}\n{}".format(cc, t2s.srt(time_acc_ost)))
             subs.append((t2s.time(time_acc_ost), t2s.text()))
             cc += 1
             continue
@@ -117,7 +117,7 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
                 _ts = sent['timestamp'][_start:_end]
             if len(_ts):
                 t2s = Text2SRT(_text, _ts, offset=start)
-                srt_total += "{}\n{}".format(cc, t2s.srt(time_acc_ost))
+                cues.append("{}\n{}".format(cc, t2s.srt(time_acc_ost)))
                 subs.append((t2s.time(time_acc_ost), t2s.text()))
                 cc += 1
             continue
@@ -130,10 +130,10 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
             _ts = sent['timestamp'][:j]
             if len(_ts):
                 t2s = Text2SRT(_text, _ts, offset=start)
-                srt_total += "{}\n{}".format(cc, t2s.srt(time_acc_ost))
+                cues.append("{}\n{}".format(cc, t2s.srt(time_acc_ost)))
                 subs.append(
                     (t2s.time(time_acc_ost), t2s.text())
                     )
                 cc += 1
             continue
-    return srt_total, subs, cc
+    return "\n".join(cues), subs, cc
