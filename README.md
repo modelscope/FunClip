@@ -186,6 +186,8 @@ python funclip/videoclipper.py --stage 2 \
 
 For this **stage-2 video** command, exit code 0 means both `./output/res.mp4` and `./output/res.srt` were written. Choose a fresh output name: an existing MP4 or SRT is not overwritten when you specify `--output_file`. If no text matches, the command exits nonzero without creating either file. Copy the words from the saved transcript before retrying.
 
+A match and a subtitle are separate: a word can have a timestamp even when there is no sentence caption for that part. Download the [three-second video](docs/uncaptioned-range.mp4) and its [SRT subtitles](docs/uncaptioned-range.srt) into the same folder and open the video with subtitles enabled. The picture goes red, blue, red, with a higher tone in the middle. Only the two red seconds are captioned; the blue second is kept, not cut out.
+
 **Clipping an audio file instead (current source):** Run stage 1 on your recording first. Then reuse that same file and state directory. For example, if the recording is `talk.wav` and the saved transcript contains “later”:
 
 ```sh
