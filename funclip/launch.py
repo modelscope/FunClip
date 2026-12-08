@@ -263,9 +263,8 @@ if __name__ == "__main__":
                                     choices=[
                                         "deepseek-chat",
                                         "qwen-plus",
-                                             "gpt-3.5-turbo",
-                                             "gpt-3.5-turbo-0125",
-                                             "gpt-4-turbo",
+                                             "gpt-5.6-terra",
+                                             "gpt-5.6-sol",
                                              "g4f-gpt-3.5-turbo",
                                              "litellm/openai/gpt-4o",
                                              "litellm/anthropic/claude-sonnet-4-6",
