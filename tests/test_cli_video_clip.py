@@ -62,6 +62,65 @@ class CLIClipTests(unittest.TestCase):
                 self.assertEqual(set(dest.iterdir()), {video, video.with_suffix(".srt")})
                 self.assert_export(video, video.with_suffix(".srt"), words[1])
 
+    def test_padded_ranges_keep_the_caption_delay_after_concatenation(self):
+        output = self.root / "padded.mp4"
+        proc = self.clip(self.root / "state", ["red", "blue"], "blue#blue",
+                         "--lang", "en", "--start_ost", -500, "--output_file", output,
+                         sentences=[{"text": "blue", "timestamp": [[1000, 2000]]}])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with VideoFileClip(str(output)) as rendered:
+            self.assertAlmostEqual(rendered.duration, 3, delta=0.06)
+            for t, channel in [(0.2, 0), (0.8, 2), (1.7, 0), (2.3, 2)]:
+                rgb = rendered.get_frame(t).mean(axis=(0, 1))
+                self.assertGreater(rgb[channel] - rgb[2 - channel], 150)
+        self.assertEqual(output.with_suffix(".srt").read_text().strip().split("\n\n"), [
+            "1\n00:00:00,500 --> 00:00:01,500\nblue",
+            "2\n00:00:02,000 --> 00:00:03,000\nblue",
+        ])
+
+    def test_trimmed_range_keeps_caption_within_video(self):
+        output = self.root / "trimmed.mp4"
+        proc = self.clip(self.root / "state", ["red", "blue"], "blue",
+                         "--lang", "en", "--start_ost", 250, "--end_ost", -250,
+                         "--output_file", output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with VideoFileClip(str(output)) as rendered:
+            self.assertAlmostEqual(rendered.duration, 0.5, delta=0.06)
+        self.assertEqual(output.with_suffix(".srt").read_text().strip(),
+                         "1\n00:00:00,000 --> 00:00:00,500\nblue")
+
+    def test_burn_in_preserves_uncaptioned_lead_on_each_range(self):
+        with patch.object(sys, "path", [str(CLI.parent), *sys.path]):
+            from videoclipper import VideoClipper
+        clipper = VideoClipper(None)
+        clipper.lang = "en"
+        def marker(text, **kwargs):
+            return ColorClip((16, 12), color=(0, 255, 0))
+        with VideoFileClip(str(self.source)) as video, patch("videoclipper.make_text_clip", marker):
+            state = {"sentences": [{"text": "blue", "timestamp": [[1250, 2000]]}],
+                     "video": video, "video_filename": str(self.source),
+                     "clip_video_file": str(self.root / "burn.mp4")}
+            path, _, _ = clipper.video_clip("", -500, 0, state, add_sub=True,
+                                            timestamp_list=[[1000, 2000], [1000, 2000]])
+        with VideoFileClip(path) as rendered:
+            for t, visible in [(0.6, False), (0.9, True), (2.1, False), (2.4, True)]:
+                self.assertEqual(rendered.get_frame(t)[42, 32, 1] > 180, visible, t)
+
+    def test_offsets_clamp_to_source_and_empty_crop_publishes_nothing(self):
+        output = self.root / "bounded.mp4"
+        proc = self.clip(self.root / "state", ["red", "blue"], "blue", "--lang", "en",
+                         "--start_ost", -5000, "--end_ost", 5000, "--output_file", output)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with VideoFileClip(str(output)) as rendered:
+            self.assertAlmostEqual(rendered.duration, 2, delta=0.06)
+        self.assertEqual(output.with_suffix(".srt").read_text().strip(),
+                         "1\n00:00:01,000 --> 00:00:02,000\nblue")
+        empty = self.root / "empty.mp4"
+        proc = self.clip(self.root / "state", ["red", "blue"], "blue", "--lang", "en",
+                         "--start_ost", 1500, "--output_file", empty)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertFalse(empty.exists() or empty.with_suffix(".srt").exists())
+
     def test_no_match_fails_without_creating_a_subtitle_or_video(self):
         dest = self.root / "export"
         dest.mkdir()

@@ -9,7 +9,6 @@ import sys
 import tempfile
 from contextlib import ExitStack
 from pathlib import Path
-import copy
 import librosa
 import logging
 import argparse
@@ -24,7 +23,7 @@ try:
     from .subtitle_renderer import make_text_clip
 except ImportError:
     from subtitle_renderer import make_text_clip
-from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list
+from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list, time_convert
 from utils.argparse_tools import ArgumentParser, get_commandline_args
 from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
 
@@ -321,51 +320,41 @@ class VideoClipper():
         else:  # AI clip pass timestamp as input directly
             all_ts = [[i[0]*16.0, i[1]*16.0] for i in timestamp_list]
         
-        srt_index = 0
-        time_acc_ost = 0.0
-        ts = all_ts
-        # ts.sort()
-        srt_parts = []
-        if len(ts):
-            if self.lang == 'en' and isinstance(sentences, str):
-                sentences = sentences.split()
-            start, end = ts[0][0] / 16000, ts[0][1] / 16000
-            srt_clip, subs, srt_index = generate_srt_clip(sentences, start, end, begin_index=srt_index, time_acc_ost=time_acc_ost)
-            start, end = start+start_ost/1000.0, end+end_ost/1000.0
-            video_clip = video.subclip(start, end)
-            start_end_info = "from {} to {}".format(start, end)
-            srt_parts.append(srt_clip)
-            if add_sub and subs:
-                generator = lambda txt: make_text_clip(
-                    txt, font_size=font_size, color=font_color
-                )
-                subtitles = SubtitlesClip(subs, generator)
-                video_clip = CompositeVideoClip([video_clip, subtitles.set_pos(('center','bottom'))])
-            concate_clip = [video_clip]
-            time_acc_ost += end - start
-            for _ts in ts[1:]:
-                start, end = _ts[0] / 16000, _ts[1] / 16000
-                srt_clip, subs, srt_index = generate_srt_clip(sentences, start, end, begin_index=srt_index-1, time_acc_ost=time_acc_ost)
-                start, end = start+start_ost/1000.0, end+end_ost/1000.0
-                _video_clip = video.subclip(start, end)
-                start_end_info += ", from {} to {}".format(str(start)[:5], str(end)[:5])
-                srt_parts.append(srt_clip)
-                if add_sub and subs:
-                    sub_starts = subs[0][0][0]
-                    chi_subs = [((a-sub_starts, b-sub_starts), text) for (a, b), text in subs]
-                    generator = lambda txt: make_text_clip(
-                        txt, font_size=font_size, color=font_color
-                    )
-                    subtitles = SubtitlesClip(chi_subs, generator)
-                    _video_clip = CompositeVideoClip([_video_clip, subtitles.set_pos(('center','bottom'))])
-                    # _video_clip.write_videofile("debug.mp4", audio_codec="aac")
-                concate_clip.append(copy.copy(_video_clip))
-                time_acc_ost += end - start
-            message = "{} periods found in the audio: ".format(len(ts)) + start_end_info + log_append
+        parts, srt_parts, ranges = [], [], []
+        elapsed_ms = 0
+        duration_ms = video.duration * 1000
+        if self.lang == 'en' and isinstance(sentences, str):
+            sentences = sentences.split()
+        for first, last in all_ts:
+            match_start, match_end = first / 16, last / 16
+            start = max(0, match_start + start_ost)
+            end = min(duration_ms, match_end + end_ost)
+            if end <= start:
+                continue
+            part = video.subclip(start / 1000, end / 1000)
+            _, selected, _ = generate_srt_clip(sentences, match_start / 1000, match_end / 1000)
+            local_subs = []
+            for (a, b), text in selected:
+                # Map the selected caption to the retained source interval first.
+                a = max(0, round(a * 1000) + match_start - start)
+                b = min(end - start, round(b * 1000) + match_start - start)
+                if b <= a:
+                    continue
+                local_subs.append(((a / 1000, b / 1000), text))
+                srt_parts.append("{}\n{} --> {}\n{}\n".format(
+                    len(srt_parts) + 1, time_convert(elapsed_ms + a),
+                    time_convert(elapsed_ms + b), text))
+            if add_sub and local_subs:
+                generator = lambda txt: make_text_clip(txt, font_size=font_size, color=font_color)
+                subtitles = SubtitlesClip(local_subs, generator)
+                part = CompositeVideoClip([part, subtitles.set_pos(('center', 'bottom'))])
+            parts.append(part)
+            ranges.append("from {} to {}".format(start / 1000, end / 1000))
+            elapsed_ms += end - start
+        if parts:
+            message = "{} periods found in the audio: ".format(len(parts)) + ", ".join(ranges) + log_append
             logging.warning("Concating...")
-            if len(concate_clip) > 1:
-                video_clip = concatenate_videoclips(concate_clip)
-            # clip_video_file = clip_video_file[:-4] + '_no{}.mp4'.format(self.GLOBAL_COUNT)
+            video_clip = concatenate_videoclips(parts) if len(parts) > 1 else parts[0]
             if output_dir is not None:
                 os.makedirs(output_dir, exist_ok=True)
                 _, file_with_extension = os.path.split(clip_video_file)
