@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 
 
@@ -53,6 +54,30 @@ class CLIStageHelpTests(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as result:
             self.make_parser().parse_args(["--stage", "0", "--file", "example.mp4"])
         self.assertEqual(result.exception.code, 2)
+
+    def test_stage_one_language_is_checked_before_dispatch(self):
+        path = ROOT / "funclip" / "videoclipper.py"
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        dispatched = []
+        err = io.StringIO()
+        namespace = {
+            "get_parser": self.make_parser,
+            "get_commandline_args": lambda: "",
+            "sys": SimpleNamespace(stderr=err),
+            "runner": lambda **kwargs: dispatched.append((kwargs["stage"], kwargs["lang"])),
+        }
+        exec(compile(ast.Module(body=[main], type_ignores=[]), str(path), "exec"), namespace)
+        argv = ["--stage", "1", "--file", "example.mp4"]
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as result:
+            namespace["main"](argv + ["--lang", "english"])
+        self.assertEqual(result.exception.code, 2)
+        self.assertIn("--lang 'english'", err.getvalue())
+        self.assertIn("zh or en", err.getvalue())
+        self.assertEqual(dispatched, [])
+        for args in (argv, argv + ["--lang", "en"], ["--stage", "2", "--file", "example.mp4", "--lang", "fr"]):
+            namespace["main"](args)
+        self.assertEqual(dispatched, [(1, "zh"), (1, "en"), (2, "fr")])
 
 
 if __name__ == "__main__":
