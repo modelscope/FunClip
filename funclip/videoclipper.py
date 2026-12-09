@@ -6,7 +6,9 @@
 import re
 import os
 import sys
-import copy
+import tempfile
+from contextlib import ExitStack
+from pathlib import Path
 import librosa
 import logging
 import argparse
@@ -21,9 +23,9 @@ try:
     from .subtitle_renderer import make_text_clip
 except ImportError:
     from subtitle_renderer import make_text_clip
-from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list
+from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list, time_convert
 from utils.argparse_tools import ArgumentParser, get_commandline_args
-from utils.trans_utils import pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
+from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
 
 
 MAX_SUBTITLE_DURATION_MS = 8000
@@ -120,6 +122,44 @@ def _normalize_recognition_result(result):
     return text, raw_text, timestamp, sentence_info
 
 
+def _selection_ranges(dest_text, dest_spk, state):
+    """Return 16 kHz sample ranges, or None and an actionable selection error."""
+    if dest_spk and dest_spk.strip():
+        labelled = [s for s in state.get("sd_sentences") or [] if s.get("spk") is not None]
+        if not labelled:
+            return None, ("No speaker labels in this recognition result. Select transcript "
+                          "text alone or use recognition with speaker labels.")
+        spans = []
+        for speaker in dest_spk.split("#"):
+            spans.extend(proc_spk(speaker.strip(), labelled))
+        if not spans:
+            return None, "No matching speaker. Choose a speaker ID from this recording."
+        return spans, ""
+
+    spans, warnings = [], []
+    has_text = False
+    for index, fragment in enumerate((dest_text or "").split("#"), start=1):
+        text, bracket, _ = fragment.partition("[")
+        text = text.strip()
+        if not any(not c.isspace() and c not in PUNC_LIST for c in text):
+            continue
+        has_text = True
+        match = re.search(r"\[(\d+),\s*(\d+)\]", fragment) if bracket else None
+        begin, end = map(int, match.groups()) if match else (0, 0)
+        if bracket and not match:
+            warnings.append("(Bracket detected in dest_text but offset time matching failed)")
+        found = proc(state["recog_res_raw"], state["timestamp"], pre_proc(text))
+        spans.extend([a + begin * 16, b + end * 16] for a, b in found)
+        if match and len(found) > 1:
+            warnings.append(
+                f"(offsets detected but No.{index} sub-sentence matched to {len(found)} "
+                "periods in audio, offsets are applied to all periods)"
+            )
+    if not has_text:
+        return None, "No text or speaker selected. Select transcript text or a speaker ID."
+    return spans, (" " + " ".join(warnings)) if warnings else ""
+
+
 class VideoClipper():
     def __init__(self, funasr_model):
         logging.warning("Initializing VideoClipper.")
@@ -134,12 +174,16 @@ class VideoClipper():
         # Convert to float64 consistently (includes data type checking)
         data = convert_pcm_to_float(data)
 
-        # assert sr == 16000, "16kHz sample rate required, {} given.".format(sr)
-        if sr != 16000: # resample with librosa
-            data = librosa.resample(data, orig_sr=sr, target_sr=16000)
+        # Gradio stereo audio is shaped (samples, channels). Select the
+        # supported first channel before resampling so librosa operates on the
+        # sample axis rather than the channel axis.
         if len(data.shape) == 2:  # multi-channel wav input
             logging.warning("Input wav shape: {}, only first channel reserved.".format(data.shape))
             data = data[:,0]
+
+        if sr != 16000: # resample with librosa
+            data = librosa.resample(data, orig_sr=sr, target_sr=16000)
+            sr = 16000
         state['audio_input'] = (sr, data)
         if sd_switch == 'Yes':
             rec_result = self.funasr_model.generate(data, 
@@ -172,110 +216,84 @@ class VideoClipper():
         state['sentences'] = sentence_info
         return res_text, res_srt, state
 
-    def clip(self, dest_text, start_ost, end_ost, state, dest_spk=None, output_dir=None, timestamp_list=None):
+    def clip(self, dest_text, start_ost, end_ost, state, dest_spk=None, output_dir=None, timestamp_list=None,
+             *, require_match=False):
         # get from state
         audio_input = state['audio_input']
-        recog_res_raw = state['recog_res_raw']
-        timestamp = state['timestamp']
         sentences = state['sentences']
         sr, data = audio_input
         data = data.astype(np.float64)
 
         log_append = ""
         if timestamp_list is None:
-            all_ts = []
-            warning_messages = []
-            if dest_spk is None or dest_spk == '' or 'sd_sentences' not in state:
-                for text_index, _dest_text in enumerate(dest_text.split('#'), start=1):
-                    offset_match = None
-                    if '[' in _dest_text:
-                        offset_match = re.search(r'\[(\d+),\s*(\d+)\]', _dest_text)
-                        if offset_match:
-                            offset_b, offset_e = map(int, offset_match.groups())
-                        else:
-                            offset_b, offset_e = 0, 0
-                            warning_messages.append(
-                                "(Bracket detected in dest_text but offset time matching failed)"
-                            )
-                        _dest_text = _dest_text[:_dest_text.find('[')]
-                    else:
-                        offset_b, offset_e = 0, 0
-                    _dest_text = pre_proc(_dest_text)
-                    ts = proc(recog_res_raw, timestamp, _dest_text)
-                    for _ts in ts: all_ts.append([_ts[0]+offset_b*16, _ts[1]+offset_e*16])
-                    if len(ts) > 1 and offset_match:
-                        warning_messages.append(
-                            "(offsets detected but No.{} sub-sentence matched to {} "
-                            "periods in audio, offsets are applied to all periods)".format(
-                                text_index, len(ts)
-                            )
-                        )
-            else:
-                for _dest_spk in dest_spk.split('#'):
-                    ts = proc_spk(_dest_spk, state['sd_sentences'])
-                    for _ts in ts: all_ts.append(_ts)
-            if warning_messages:
-                log_append = " " + " ".join(warning_messages)
+            all_ts, log_append = _selection_ranges(dest_text, dest_spk, state)
+            if all_ts is None:
+                return None, log_append, ""
         else:
             all_ts = timestamp_list
         ts = all_ts
         # ts.sort()
         srt_index = 0
-        clip_srt = ""
+        # Output position in samples; kept as an integer and converted per call so
+        # summing float durations cannot drift a cue below its millisecond.
+        acc_samples = 0
+        srt_parts = []
         if len(ts):
             start, end = ts[0]
             start = min(max(0, start+start_ost*16), len(data))
             end = min(max(0, end+end_ost*16), len(data))
             res_audio = data[start:end]
             start_end_info = "from {} to {}".format(start/16000, end/16000)
-            srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index)
-            clip_srt += srt_clip
+            srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index, time_acc_ost=acc_samples / 16000.0)
+            srt_parts.append(srt_clip)
+            # Each later region is appended after the audio already concatenated,
+            # so its subtitles start at that output time, not at zero. Count the
+            # samples actually appended: offsets can clamp a region to start > end,
+            # which appends nothing.
+            acc_samples += len(data[start:end])
             for _ts in ts[1:]:  # multiple sentence input or multiple output matched
                 start, end = _ts
                 start = min(max(0, start+start_ost*16), len(data))
                 end = min(max(0, end+end_ost*16), len(data))
                 start_end_info += ", from {} to {}".format(start, end)
                 res_audio = np.concatenate([res_audio, data[start:end]], -1)
-                srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index-1)
-                clip_srt += srt_clip
+                srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index-1, time_acc_ost=acc_samples / 16000.0)
+                srt_parts.append(srt_clip)
+                acc_samples += len(data[start:end])
         if len(ts):
             message = "{} periods found in the speech: ".format(len(ts)) + start_end_info + log_append
         else:
             message = "No period found in the speech, return raw speech. You may check the recognition result and try other destination text." + log_append
             res_audio = data
-        return (sr, res_audio), message, clip_srt
+        if require_match and (not len(ts) or not res_audio.size):
+            return None, "No audio selected. Check the transcript and start/end offsets." + log_append, ""
+        return (sr, res_audio), message, "\n".join(filter(None, srt_parts))
 
     def video_recog(self, video_filename, sd_switch='no', hotwords="", output_dir=None):
-        video = mpy.VideoFileClip(video_filename)
-        # Extract the base name, add '_clip.mp4', and 'wav'
+        base_name = os.path.splitext(video_filename)[0]
         if output_dir is not None:
             os.makedirs(output_dir, exist_ok=True)
-            _, base_name = os.path.split(video_filename)
-            base_name, _ = os.path.splitext(base_name)
-            clip_video_file = base_name + '_clip.mp4'
-            audio_file = base_name + '.wav'
-            audio_file = os.path.join(output_dir, audio_file)
-        else:
-            base_name, _ = os.path.splitext(video_filename)
-            clip_video_file = base_name + '_clip.mp4'
-            audio_file = base_name + '.wav'
+            base_name = os.path.basename(base_name)
 
-        if video.audio is None:
-            logging.error("No audio information found.")
-            sys.exit(1)
+        with ExitStack() as cleanup:
+            video = mpy.VideoFileClip(video_filename)
+            cleanup.callback(video.close)
+            if video.audio is None:
+                logging.error("No audio information found.")
+                sys.exit(1)
 
-        video.audio.write_audiofile(audio_file)
-        wav = librosa.load(audio_file, sr=16000)[0]
-        # delete the audio file after processing
-        if os.path.exists(audio_file):
-            os.remove(audio_file)
-        state = {
-            'video_filename': video_filename,
-            'clip_video_file': clip_video_file,
-            'video': video,
-        }
-        # res_text, res_srt = self.recog((16000, wav), state)
-        return self.recog((16000, wav), sd_switch, state, hotwords, output_dir)
+            with tempfile.TemporaryDirectory(prefix="funclip-audio-") as tmp:
+                audio_file = os.path.join(tmp, "audio.wav")
+                video.audio.write_audiofile(audio_file)
+                wav = librosa.load(audio_file, sr=16000)[0]
+            state = {
+                'video_filename': video_filename,
+                'clip_video_file': base_name + '_clip.mp4',
+                'video': video,
+            }
+            result = self.recog((16000, wav), sd_switch, state, hotwords, output_dir)
+            cleanup.pop_all()  # The returned state keeps the reader for video_clip.
+            return result
 
     def video_clip(self, 
                    dest_text, 
@@ -289,8 +307,6 @@ class VideoClipper():
                    output_dir=None,
                    timestamp_list=None):
         # get from state
-        recog_res_raw = state['recog_res_raw']
-        timestamp = state['timestamp']
         sentences = state['sentences']
         video = state['video']
         clip_video_file = state['clip_video_file']
@@ -298,92 +314,47 @@ class VideoClipper():
         
         log_append = ""
         if timestamp_list is None:
-            all_ts = []
-            warning_messages = []
-            if dest_spk is None or dest_spk == '' or 'sd_sentences' not in state:
-                for text_index, _dest_text in enumerate(dest_text.split('#'), start=1):
-                    offset_match = None
-                    if '[' in _dest_text:
-                        offset_match = re.search(r'\[(\d+),\s*(\d+)\]', _dest_text)
-                        if offset_match:
-                            offset_b, offset_e = map(int, offset_match.groups())
-                        else:
-                            offset_b, offset_e = 0, 0
-                            warning_messages.append(
-                                "(Bracket detected in dest_text but offset time matching failed)"
-                            )
-                        _dest_text = _dest_text[:_dest_text.find('[')]
-                    else:
-                        offset_b, offset_e = 0, 0
-                    # import pdb; pdb.set_trace()
-                    _dest_text = pre_proc(_dest_text)
-                    ts = proc(recog_res_raw, timestamp, _dest_text)
-                    for _ts in ts: all_ts.append([_ts[0]+offset_b*16, _ts[1]+offset_e*16])
-                    if len(ts) > 1 and offset_match:
-                        warning_messages.append(
-                            "(offsets detected but No.{} sub-sentence matched to {} "
-                            "periods in audio, offsets are applied to all periods)".format(
-                                text_index, len(ts)
-                            )
-                        )
-            else:
-                for _dest_spk in dest_spk.split('#'):
-                    ts = proc_spk(_dest_spk, state['sd_sentences'])
-                    for _ts in ts: all_ts.append(_ts)
-            if warning_messages:
-                log_append = " " + " ".join(warning_messages)
+            all_ts, log_append = _selection_ranges(dest_text, dest_spk, state)
+            if all_ts is None:
+                return None, log_append, ""
         else:  # AI clip pass timestamp as input directly
             all_ts = [[i[0]*16.0, i[1]*16.0] for i in timestamp_list]
         
-        srt_index = 0
-        time_acc_ost = 0.0
-        ts = all_ts
-        # ts.sort()
-        clip_srt = ""
-        if len(ts):
-            if self.lang == 'en' and isinstance(sentences, str):
-                sentences = sentences.split()
-            start, end = ts[0][0] / 16000, ts[0][1] / 16000
-            srt_clip, subs, srt_index = generate_srt_clip(sentences, start, end, begin_index=srt_index, time_acc_ost=time_acc_ost)
-            start, end = start+start_ost/1000.0, end+end_ost/1000.0
-            video_clip = video.subclip(start, end)
-            start_end_info = "from {} to {}".format(start, end)
-            clip_srt += srt_clip
-            if add_sub:
-                generator = lambda txt: make_text_clip(
-                    txt, font_size=font_size, color=font_color
-                )
-                subtitles = SubtitlesClip(subs, generator)
-                video_clip = CompositeVideoClip([video_clip, subtitles.set_pos(('center','bottom'))])
-            concate_clip = [video_clip]
-            time_acc_ost += end - start
-            for _ts in ts[1:]:
-                start, end = _ts[0] / 16000, _ts[1] / 16000
-                srt_clip, subs, srt_index = generate_srt_clip(sentences, start, end, begin_index=srt_index-1, time_acc_ost=time_acc_ost)
-                if not len(subs):
+        parts, srt_parts, ranges = [], [], []
+        elapsed_ms = 0
+        duration_ms = video.duration * 1000
+        if self.lang == 'en' and isinstance(sentences, str):
+            sentences = sentences.split()
+        for first, last in all_ts:
+            match_start, match_end = first / 16, last / 16
+            start = max(0, match_start + start_ost)
+            end = min(duration_ms, match_end + end_ost)
+            if end <= start:
+                continue
+            part = video.subclip(start / 1000, end / 1000)
+            _, selected, _ = generate_srt_clip(sentences, match_start / 1000, match_end / 1000)
+            local_subs = []
+            for (a, b), text in selected:
+                # Map the selected caption to the retained source interval first.
+                a = max(0, round(a * 1000) + match_start - start)
+                b = min(end - start, round(b * 1000) + match_start - start)
+                if b <= a:
                     continue
-                chi_subs = []
-                sub_starts = subs[0][0][0]
-                for sub in subs:
-                    chi_subs.append(((sub[0][0]-sub_starts, sub[0][1]-sub_starts), sub[1]))
-                start, end = start+start_ost/1000.0, end+end_ost/1000.0
-                _video_clip = video.subclip(start, end)
-                start_end_info += ", from {} to {}".format(str(start)[:5], str(end)[:5])
-                clip_srt += srt_clip
-                if add_sub:
-                    generator = lambda txt: make_text_clip(
-                        txt, font_size=font_size, color=font_color
-                    )
-                    subtitles = SubtitlesClip(chi_subs, generator)
-                    _video_clip = CompositeVideoClip([_video_clip, subtitles.set_pos(('center','bottom'))])
-                    # _video_clip.write_videofile("debug.mp4", audio_codec="aac")
-                concate_clip.append(copy.copy(_video_clip))
-                time_acc_ost += end - start
-            message = "{} periods found in the audio: ".format(len(ts)) + start_end_info + log_append
+                local_subs.append(((a / 1000, b / 1000), text))
+                srt_parts.append("{}\n{} --> {}\n{}\n".format(
+                    len(srt_parts) + 1, time_convert(elapsed_ms + a),
+                    time_convert(elapsed_ms + b), text))
+            if add_sub and local_subs:
+                generator = lambda txt: make_text_clip(txt, font_size=font_size, color=font_color)
+                subtitles = SubtitlesClip(local_subs, generator)
+                part = CompositeVideoClip([part, subtitles.set_pos(('center', 'bottom'))])
+            parts.append(part)
+            ranges.append("from {} to {}".format(start / 1000, end / 1000))
+            elapsed_ms += end - start
+        if parts:
+            message = "{} periods found in the audio: ".format(len(parts)) + ", ".join(ranges) + log_append
             logging.warning("Concating...")
-            if len(concate_clip) > 1:
-                video_clip = concatenate_videoclips(concate_clip)
-            # clip_video_file = clip_video_file[:-4] + '_no{}.mp4'.format(self.GLOBAL_COUNT)
+            video_clip = concatenate_videoclips(parts) if len(parts) > 1 else parts[0]
             if output_dir is not None:
                 os.makedirs(output_dir, exist_ok=True)
                 _, file_with_extension = os.path.split(clip_video_file)
@@ -401,7 +372,7 @@ class VideoClipper():
             message = "No period found in the video; no output was generated. You may check the recognition result and try other destination text." + log_append
             logging.warning(message)
             srt_clip = ''
-        return clip_video_file, message, clip_srt
+        return clip_video_file, message, "\n".join(filter(None, srt_parts))
 
 
 def get_parser():
@@ -470,9 +441,71 @@ def get_parser():
         "--lang",
         type=str,
         default='zh',
-        help="language"
+        help="Language code (stage 1 recognition: zh or en; default: zh)"
     )
     return parser
+
+
+def _publish_clip_pair(media, subtitle, staged_media, staged_subtitle, *, exclusive):
+    with ExitStack() as rollback:
+        if exclusive:
+            for path in (media, subtitle):
+                try:
+                    path.touch(exist_ok=False)
+                except FileExistsError:
+                    raise SystemExit(f"Output already exists: {path}") from None
+                rollback.callback(path.unlink)
+        os.replace(staged_media, media)
+        os.replace(staged_subtitle, subtitle)
+        rollback.pop_all()
+
+
+def _export_cli_audio(clipper, state, output, dest_text, dest_spk, start_ost, end_ost):
+    if output.suffix.lower() != ".wav":
+        raise SystemExit("Audio --output_file must end with .wav")
+    subtitle = output.with_suffix(".srt")
+    selected, message, srt = clipper.clip(
+        dest_text, start_ost, end_ost, state, dest_spk=dest_spk, require_match=True)
+    if selected is None:
+        raise SystemExit(message)
+    rate, samples = selected
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "clip.wav"
+        sf.write(staged, samples, rate)
+        staged_srt = staged.with_suffix(".srt")
+        staged_srt.write_text(srt, encoding="utf-8")
+        _publish_clip_pair(output, subtitle, staged, staged_srt, exclusive=True)
+    logging.info("Clipping Log: %s", message)
+    logging.warning("Saved clipped audio to %s and subtitles to %s", output, subtitle)
+
+
+def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost):
+    source = Path(file)
+    if output_file is None:
+        video = source.with_name(source.stem + "_clip_no0.mp4")
+        subtitle = source.with_name(source.stem + "_clip.srt")
+    else:
+        video = Path(output_file)
+        if video.suffix.lower() != ".mp4":
+            raise SystemExit("Video --output_file must end with .mp4")
+        subtitle = video.with_suffix(".srt")
+        for path in (video, subtitle):
+            if os.path.lexists(path):
+                raise SystemExit(f"Output already exists: {path}")
+
+    # The shared UI clipper numbers each render. Keep those names private to
+    # the CLI call and publish only the selected video and its subtitle.
+    with tempfile.TemporaryDirectory(dir=video.parent) as tmp:
+        with mpy.VideoFileClip(file) as media:
+            state.update(video=media, video_filename=file, clip_video_file=os.path.join(tmp, "clip.mp4"))
+            rendered, message, srt = clipper.video_clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
+        if rendered is None:
+            raise SystemExit(message)
+        logging.warning("Clipping Log: %s", message)
+        staged_srt = Path(tmp) / "clip.srt"
+        staged_srt.write_text(srt, encoding="utf-8")
+        _publish_clip_pair(video, subtitle, rendered, staged_srt, exclusive=output_file is not None)
+    logging.warning("Saved clipped video to %s and subtitles to %s", video, subtitle)
 
 
 def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, end_ost, output_file, config=None, lang='zh'):
@@ -526,42 +559,24 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
         print(res_text)
     if stage == 2:
         audio_clipper = VideoClipper(None)
+        audio_clipper.lang = lang
         if mode == 'audio':
             state = load_state(output_dir)
             wav, sr = librosa.load(file, sr=16000)
             state['audio_input'] = (sr, wav)
-            (sr, audio), message, srt_clip = audio_clipper.clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
-            if output_file is None:
-                output_file = output_dir + '/result.wav'
-            clip_srt_file = output_file[:-3] + 'srt'
-            logging.warning(message)
-            sf.write(output_file, audio, 16000)
-            assert output_file.endswith('.wav'), "output_file must ends with '.wav'"
-            logging.warning("Save clipped wav file to {}".format(output_file))
-            with open(clip_srt_file, 'w') as fout:
-                fout.write(srt_clip)
-                logging.warning("Write clipped subtitle to {}".format(clip_srt_file))
+            output = Path(output_file) if output_file is not None else Path(output_dir) / "result.wav"
+            _export_cli_audio(audio_clipper, state, output, dest_text, dest_spk, start_ost, end_ost)
         if mode == 'video':
             state = load_state(output_dir)
-            state['video_filename'] = file
-            if output_file is None:
-                state['clip_video_file'] = file[:-4] + '_clip.mp4'
-            else:
-                state['clip_video_file'] = output_file
-            clip_srt_file = state['clip_video_file'][:-3] + 'srt'
-            state['video'] = mpy.VideoFileClip(file)
-            clip_video_file, message, srt_clip = audio_clipper.video_clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
-            logging.warning("Clipping Log: {}".format(message))
-            logging.warning("Save clipped mp4 file to {}".format(clip_video_file))
-            with open(clip_srt_file, 'w') as fout:
-                fout.write(srt_clip)
-                logging.warning("Write clipped subtitle to {}".format(clip_srt_file))
+            _export_cli_video(audio_clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost)
 
 
 def main(cmd=None):
     print(get_commandline_args(), file=sys.stderr)
     parser = get_parser()
     args = parser.parse_args(cmd)
+    if args.stage == 1 and args.lang not in ("zh", "en"):
+        parser.error(f"--lang {args.lang!r} is not supported for stage 1; choose zh or en")
     kwargs = vars(args)
     runner(**kwargs)
 

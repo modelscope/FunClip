@@ -2,6 +2,12 @@
 
 import ast
 from pathlib import Path
+import runpy
+import sys
+from types import ModuleType
+from unittest.mock import Mock
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 LAUNCH_PATH = ROOT / "funclip" / "launch.py"
@@ -18,12 +24,14 @@ def test_gradio4_excludes_breaking_starlette_releases():
     assert "starlette<1.0" in requirements
 
 
-def test_supported_gradio_stack_renders_index():
+def test_file_upload_and_download_schema_renders_index():
     import gradio
     from starlette.testclient import TestClient
 
     with gradio.Blocks() as demo:
-        gradio.Markdown("FunClip runtime smoke test")
+        video = gradio.Video()
+        transcript = gradio.File()
+        gradio.Button("Recognize").click(lambda _: None, inputs=video, outputs=transcript)
 
     app = gradio.routes.App.create_app(demo)
     response = TestClient(app).get("/")
@@ -82,3 +90,82 @@ def test_launcher_does_not_patch_dependencies_or_retry_with_public_share():
 
     assert len(launch_calls) == 1
     assert patched_attributes == []
+
+
+@pytest.mark.parametrize("options, expected_sizes", [([], [3, 1, 1]), (["--no-examples"], [])])
+def test_local_upload_and_optional_demo_gallery(monkeypatch, options, expected_sizes):
+    _, config, gallery_sizes = _load_launcher(monkeypatch, options)
+    assert gallery_sizes == expected_sizes
+    labels = {c["id"]: c["props"].get("label") or c["props"].get("value") for c in config["components"]}
+    assert any("Video Input" in str(label) for label in labels.values())
+    assert any("Audio Input" in str(label) for label in labels.values())
+    for button, output in ((" | ASR", "Recognition Result"), (" | Clip", "Video Clipped")):
+        assert any(
+            any(event == "click" and str(labels.get(i)).endswith(button) for i, event in dep["targets"])
+            and any(output in str(labels[i]) for i in dep["outputs"])
+            for dep in config["dependencies"]
+        )
+
+
+def _load_launcher(monkeypatch, options):
+    monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
+    import gradio as gr
+
+    # Exercise the launcher and actual Gradio component graph without loading
+    # optional recognition/provider packages, downloading media or listening.
+    for module, name in (
+        ("funasr", "AutoModel"), ("videoclipper", "VideoClipper"),
+        ("model_selection", "create_asr_model"), ("llm.openai_api", "openai_call"),
+        ("llm.qwen_api", "call_qwen_model"), ("llm.g4f_openai_api", "g4f_openai_call"),
+        ("llm.litellm_api", "litellm_call"), ("llm.twelvelabs_api", "call_twelvelabs_pegasus"),
+    ):
+        stub = ModuleType(module)
+        setattr(stub, name, Mock())
+        monkeypatch.setitem(sys.modules, module, stub)
+    gallery_sizes = []
+    configs = []
+
+    def examples(items, inputs, **kwargs):
+        assert all(url.startswith("https://") for url in items)
+        assert len(inputs) == 1 and isinstance(inputs[0], (gr.Audio, gr.Video))
+        gallery_sizes.append(len(items))
+
+    def launch(blocks, **kwargs):
+        assert kwargs["server_name"] == "127.0.0.1" and not kwargs["share"]
+        configs.append(blocks.get_config_file())
+
+    monkeypatch.setattr(gr, "Examples", examples)
+    monkeypatch.setattr(gr.Blocks, "launch", launch)
+    monkeypatch.chdir(ROOT)
+    monkeypatch.syspath_prepend(str(LAUNCH_PATH.parent))
+    monkeypatch.setattr(sys, "argv", [str(LAUNCH_PATH), *options])
+    namespace = runpy.run_path(str(LAUNCH_PATH), run_name="__main__")
+    config, = configs
+    return namespace, config, gallery_sizes
+
+
+@pytest.mark.parametrize("callback", ["mix_clip", "AI_clip", "AI_clip_subti"])
+def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch, callback):
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    state = {"audio_input": (16000, object())}
+    selected = (16000, object())
+    calls = []
+
+    def clip(text, start, end, audio_state, dest_spk=None, output_dir=None,
+             timestamp_list=None, *, require_match=False):
+        assert require_match and audio_state is state
+        assert (start, end, dest_spk, output_dir) == (0, 100, "", None)
+        calls.append(timestamp_list)
+        if timestamp_list == [] or (timestamp_list is None and not text):
+            return None, "No audio selected", ""
+        return selected, "Selected", "SRT"
+
+    ns["audio_clipper"].clip.side_effect = clip
+    for valid in (True, False):
+        args = ["text" if valid else "", "", 0, 100, None, state, ""]
+        if callback != "mix_clip":
+            args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "no time range")
+        assert ns[callback](*args) == (
+            (None, selected, "Selected", "SRT") if valid else (None, None, "No audio selected", "")
+        )
+    assert calls == ([None, None] if callback == "mix_clip" else [[[16000, 32000]], []])

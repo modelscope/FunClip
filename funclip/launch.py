@@ -40,6 +40,7 @@ if __name__ == "__main__":
     parser.add_argument('--share', '-s', action='store_true', help="if to establish gradio share link")
     parser.add_argument('--port', '-p', type=int, default=7860, help='port number')
     parser.add_argument('--listen', action='store_true', help="if to listen to all hosts")
+    parser.add_argument('--no-examples', action='store_true', help="skip the remote demo media gallery; upload your own file")
     args = parser.parse_args()
     
     moss_api_key = os.environ.get(args.moss_api_key_env) if args.moss_api_key_env else None
@@ -122,6 +123,17 @@ if __name__ == "__main__":
             srt_file = save_text_to_file(res_srt, 'srt', output_dir)
             return res_text, res_srt, None, audio_state, text_file, srt_file
     
+    def clip_audio(dest_text, speaker, start_ost, end_ost, state, output_dir, ranges_ms=None):
+        samples = None
+        if ranges_ms is not None:
+            rate = state['audio_input'][0]
+            samples = [[start * rate // 1000, end * rate // 1000]
+                       for start, end in ranges_ms if start < end]
+        audio, message, subtitles = audio_clipper.clip(
+            dest_text, start_ost, end_ost, state, dest_spk=speaker, output_dir=output_dir,
+            timestamp_list=samples, require_match=True)
+        return None, audio, message, subtitles
+
     def mix_clip(dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         output_dir = output_dir.strip()
         if not len(output_dir):
@@ -133,9 +145,7 @@ if __name__ == "__main__":
                 dest_text, start_ost, end_ost, video_state, dest_spk=video_spk_input, output_dir=output_dir)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
-            (sr, res_audio), message, clip_srt = audio_clipper.clip(
-                dest_text, start_ost, end_ost, audio_state, dest_spk=video_spk_input, output_dir=output_dir)
-            return None, (sr, res_audio), message, clip_srt
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir)
     
     def video_clip_addsub(dest_text, video_spk_input, start_ost, end_ost, state, output_dir, font_size, font_color):
         output_dir = output_dir.strip()
@@ -150,7 +160,7 @@ if __name__ == "__main__":
             )
         
     def llm_inference(system_content, user_content, srt_text, model, apikey, video_input=None):
-        SUPPORT_LLM_PREFIX = ['litellm', 'qwen', 'gpt', 'g4f', 'moonshot', 'deepseek', 'atlascloud', 'minimax', 'orcarouter', 'cheaperinference', 'pegasus']
+        SUPPORT_LLM_PREFIX = ['litellm', 'qwen', 'gpt', 'g4f', 'moonshot', 'deepseek', 'atlascloud', 'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus']
         if model.startswith('litellm/'):
             return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith('pegasus'):
@@ -162,7 +172,7 @@ if __name__ == "__main__":
             return call_twelvelabs_pegasus(apikey, video_input, model=model, prompt=system_content)
         if model.startswith('qwen'):
             return call_qwen_model(apikey, model, user_content+'\n'+srt_text, system_content)
-        if model.startswith('gpt') or model.startswith('moonshot') or model.startswith('deepseek') or model.startswith('atlascloud/') or model.startswith('minimax/') or model.startswith('orcarouter/') or model.startswith('cheaperinference/'):
+        if model.startswith('gpt') or model.startswith('moonshot') or model.startswith('deepseek') or model.startswith('atlascloud/') or model.startswith('minimax/') or model.startswith('orcarouter/') or model.startswith('cheaperinference/') or model.startswith('openrouter/'):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
             model = "-".join(model.split('-')[1:])
@@ -184,10 +194,7 @@ if __name__ == "__main__":
                 dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=False)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
-            (sr, res_audio), message, clip_srt = audio_clipper.clip(
-                dest_text, start_ost, end_ost, audio_state, 
-                dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=False)
-            return None, (sr, res_audio), message, clip_srt
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
     
     def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         timestamp_list = extract_timestamps(LLM_res)
@@ -202,10 +209,7 @@ if __name__ == "__main__":
                 dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=True)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
-            (sr, res_audio), message, clip_srt = audio_clipper.clip(
-                dest_text, start_ost, end_ost, audio_state, 
-                dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=True)
-            return None, (sr, res_audio), message, clip_srt
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
     
     # gradio interface
     theme = gr.Theme.load("funclip/utils/theme.json")
@@ -221,17 +225,18 @@ if __name__ == "__main__":
                     video_input = gr.Video(label="视频输入 | Video Input")
                     audio_input = gr.Audio(label="音频输入 | Audio Input")
                 with gr.Column():
-                    gr.Examples(['https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E5%A4%9A%E8%AF%BB%E4%B9%A6%EF%BC%9F%E8%BF%99%E6%98%AF%E6%88%91%E5%90%AC%E8%BF%87%E6%9C%80%E5%A5%BD%E7%9A%84%E7%AD%94%E6%A1%88-%E7%89%87%E6%AE%B5.mp4', 
-                                 'https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/2022%E4%BA%91%E6%A0%96%E5%A4%A7%E4%BC%9A_%E7%89%87%E6%AE%B52.mp4', 
-                                 'https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E4%BD%BF%E7%94%A8chatgpt_%E7%89%87%E6%AE%B5.mp4'],
-                                [video_input],
-                                label='示例视频 | Demo Video')
-                    gr.Examples(['https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E8%AE%BF%E8%B0%88.mp4'],
-                                [video_input],
-                                label='多说话人示例视频 | Multi-speaker Demo Video')
-                    gr.Examples(['https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E9%B2%81%E8%82%83%E9%87%87%E8%AE%BF%E7%89%87%E6%AE%B51.wav'],
-                                [audio_input],
-                                label="示例音频 | Demo Audio")
+                    if not args.no_examples:
+                        gr.Examples(['https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E4%B8%BA%E4%BB%80%E4%B9%88%E8%A6%81%E5%A4%9A%E8%AF%BB%E4%B9%A6%EF%BC%9F%E8%BF%99%E6%98%AF%E6%88%91%E5%90%AC%E8%BF%87%E6%9C%80%E5%A5%BD%E7%9A%84%E7%AD%94%E6%A1%88-%E7%89%87%E6%AE%B5.mp4',
+                                     'https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/2022%E4%BA%91%E6%A0%96%E5%A4%A7%E4%BC%9A_%E7%89%87%E6%AE%B52.mp4',
+                                     'https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E4%BD%BF%E7%94%A8chatgpt_%E7%89%87%E6%AE%B5.mp4'],
+                                    [video_input],
+                                    label='示例视频 | Demo Video')
+                        gr.Examples(['https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E8%AE%BF%E8%B0%88.mp4'],
+                                    [video_input],
+                                    label='多说话人示例视频 | Multi-speaker Demo Video')
+                        gr.Examples(['https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/%E9%B2%81%E8%82%83%E9%87%87%E8%AE%BF%E7%89%87%E6%AE%B51.wav'],
+                                    [audio_input],
+                                    label="示例音频 | Demo Audio")
                     with gr.Column():
                         # with gr.Row():
                             # video_sd_switch = gr.Radio(["No", "Yes"], label="👥区分说话人 Get Speakers", value='No')
@@ -276,6 +281,10 @@ if __name__ == "__main__":
                                              "cheaperinference/gpt-5.4",
                                              "cheaperinference/claude-sonnet-5",
                                              "cheaperinference/deepseek-v4-flash",
+                                             "openrouter/openai/gpt-4o-mini",
+                                             "openrouter/anthropic/claude-sonnet-5",
+                                             "openrouter/google/gemini-3.5-flash",
+                                             "openrouter/deepseek/deepseek-chat",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",

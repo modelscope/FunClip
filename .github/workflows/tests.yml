@@ -27,6 +27,7 @@ jobs:
       - name: Install Gradio runtime test dependencies
         run: |
           python -m pip install --disable-pip-version-check \
+            --constraint requirements.txt \
             pytest==8.3.5 \
             openai \
             "gradio==4.44.1" \
@@ -35,9 +36,19 @@ jobs:
           python -m pip check
 
       - name: Test runtime, installation, and CLI help
-        run: python -m pytest -q tests/test_gradio_runtime_compat.py tests/test_installation_docs.py tests/test_cli_stage_help.py
+        run: python -m pytest -q tests/test_gradio_runtime_compat.py tests/test_installation_docs.py tests/test_cli_stage_help.py tests/test_demo_import.py
 
       - name: Test MiniMax presets and offline SDK requests
         env:
           GRADIO_ANALYTICS_ENABLED: "False"
         run: python -m pytest -q tests/test_minimax_api.py tests/test_minimax_launch_integration.py tests/test_minimax_http.py
+
+  clip-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/clip-export
+      - name: Check the release version, notes and packaging contract
+        run: python -m pytest -q tests/test_release_contract.py

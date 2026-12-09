@@ -68,53 +68,40 @@ python funclip/launch.py --help
 
 此环境继续使用仓库要求的 **Transformers 4.x**。Nano 原生 **Transformers 5.x** 快速开始是另一条独立路径，不应直接用于升级已有 FunClip 环境。
 
-如需固定版本，可下载 [FunClip-2.2.1.tar.gz](https://github.com/modelscope/FunClip/releases/download/v2.2.1/FunClip-2.2.1.tar.gz) 或 [FunClip-2.2.1.zip](https://github.com/modelscope/FunClip/releases/download/v2.2.1/FunClip-2.2.1.zip)，并使用发布页提供的 [SHA256SUMS](https://github.com/modelscope/FunClip/releases/download/v2.2.1/SHA256SUMS) 校验文件。模型权重会在 FunClip 启动时单独下载，不包含在源码归档中。
+如需安装发布版，打开[最新正式发布页](https://github.com/modelscope/FunClip/releases/latest)，从**同一版本**下载带版本号的 `FunClip-*.tar.gz` 或 `FunClip-*.zip` 及校验文件 `SHA256SUMS`。[2.2.2 源码说明](docs/releases/v2.2.2.md)列出了视频裁剪导出和上传页面修复；旧版 v2.2.1 归档不含这些修复。源码包不包含模型权重。
 
 FunClip v2.2.1 使用 Pillow 渲染可选字幕颜色，并继续在 Gradio 4 环境中要求 `starlette<1.0`。已有安装请在 FunClip 环境中执行 `python -m pip install -U -r requirements.txt` 后重启。容器用户可用 `--listen` 监听全部网卡；只有同时显式传入 `--share` 才会创建 Gradio 公网分享链接。
 
 FunClip 当前模型与字幕兼容路径需要 `funasr>=1.4.9`，其中包括 MOSS 的 vLLM 适配器、长音频生成上限、归一化的 `sentence_info` 说话人分段，以及此前的 SenseVoice 和实时修复。如果你之前已经安装过 FunClip，请先执行 `python -m pip install -U "funasr>=1.4.9"`，再启动 Gradio 服务。[发布说明](https://github.com/modelscope/FunASR/releases/tag/v1.4.9) · [PyPI](https://pypi.org/project/funasr/1.4.9/)
 
-### 安装 ImageMagick（可选）
+### 在视频中烧录中文字幕
 
-内置字幕渲染器使用 Pillow 和仓库自带字体，不要求安装 ImageMagick。只有使用旧版或自定义 MoviePy `TextClip` 工作流时才需要以下配置。
+当前源码自带 Noto Sans CJK SC Medium 字体和[字体许可证](font/OFL.txt)。内置字幕渲染器使用 Pillow，不需要另行下载字体、安装 ImageMagick 或修改其安全策略。此说明仅针对字幕渲染；模型权重和视频编码依赖仍需按上文准备。
 
-- Ubuntu
-```shell
-apt-get -y update && apt-get -y install ffmpeg imagemagick
-sed -i 's/none/read,write/g' /etc/ImageMagick-6/policy.xml
-```
-- MacOS
-```shell
-brew install imagemagick
-sed -i '' 's/none/read,write/g' "$(brew --prefix imagemagick)/etc/ImageMagick-7/policy.xml" 
-```
-- Windows
-
-首先下载并安装imagemagick https://imagemagick.org/script/download.php#windows
-
-然后确定您的Python安装位置，在其中的`site-packages\moviepy\config_defaults.py`文件中修改`IMAGEMAGICK_BINARY`为imagemagick的exe路径
-
-2. 下载你需要的字体文件，这里我们提供一个默认的黑体字体文件
-
-```shell
-wget https://isv-data.oss-cn-hangzhou.aliyuncs.com/ics/MaaS/ClipVideo/STHeitiMedium.ttc -O font/STHeitiMedium.ttc
-```
+只有自行使用 MoviePy 1.x 的 `TextClip`（例如旧版 ImageMagick 示例）才需要单独配置 ImageMagick。
 
 <a name="使用方法"></a>
 ## 使用FunClip
 
 ### A.在本地启动Gradio服务
 
+#### 按一句台词剪出第一个片段
+
+在当前源码的仓库根目录，激活上文安装好的 FunClip 环境。准备一段有权处理的短视频，以及对应的 Paraformer 模型。普通话视频用：
 ```shell
-python funclip/launch.py
-# '-m fun-asr-nano' 使用旗舰版 Fun-ASR-Nano（普通话、英语、日语、
-# 7 类中文方言和 26 种地域口音）
-# '-m sensevoice' 使用 SenseVoice 模型（多语种 ASR + 情绪识别 + 音频事件检测）
-# '--model moss' 使用 OpenMOSS 长音频 ASR + 匿名说话人标签 + 时间戳
-# '-l en' for English audio recognize
-# '-p xxx' for setting port number
-# '-s True' for establishing service for public accessing
+python funclip/launch.py --no-examples
 ```
+
+英文语音请加 `-l en` 并准备英文模型。在同一台机器上打开 `http://127.0.0.1:7860`。默认只监听本机，不用开公网分享，也不需要 LLM 密钥。`--no-examples` 只跳过联网获取演示素材，不会替你准备模型权重。首次下载模型需要联网并获得许可。可用 `python funclip/launch.py --help` 查看当前源码是否支持此选项；不支持的旧归档需换用新版源码。
+
+1. 在 **视频输入** 中选择视频。出现预览只表示文件已载入，不表示识别完成。点击 **识别（ASR）**，等 **识别结果** 中出现文字。
+2. 切到 **根据文本/说话人裁剪**，从识别结果复制一句连续原文到 **待裁剪文本**，点击 **裁剪**。需要把字幕烧录到画面上时，改点 **裁剪+字幕**。
+3. 播放 **裁剪结果**，核对片段和裁剪部分的 SRT 字幕是否对应所选台词。字幕时间相对于新片段。若裁剪信息提示没有匹配，先从本次识别结果重新复制原文。
+
+按说话人剪辑时，先用“识别+区分说话人”，再填写识别结果里的说话人 ID，而不是台词。若想用在线演示素材代替自己的文件，可去掉 `--no-examples`，并允许获取示例媒体。
+
+<img src="docs/images/guide.jpg"/>
+
 #### 模型选择快速开始
 
 | 场景 | 启动命令 |
@@ -141,16 +128,6 @@ MOSS 端到端完成分段与说话人分离。`spkS01`、`spkS02` 等值只是�
 
 如果你只需要在 CPU 或边缘设备上离线转写语音，而不需要 FunClip 的视频剪辑界面，请优先使用 FunASR llama.cpp / GGUF 运行时：[funasr.com/llama-cpp](https://www.funasr.com/llama-cpp.html) · [Fun-ASR-Nano-GGUF](https://huggingface.co/FunAudioLLM/Fun-ASR-Nano-GGUF) · [SenseVoiceSmall-GGUF](https://huggingface.co/FunAudioLLM/SenseVoiceSmall-GGUF)。
 
-随后在浏览器中访问```localhost:7860```即可看到如下图所示的界面，按如下步骤即可进行视频剪辑
-1. 上传你的视频（或使用下方的视频用例）
-2. （可选）设置热词，设置文件输出路径（保存识别结果、视频等）
-3. 点击识别按钮获取识别结果，或点击识别+区分说话人在语音识别基础上识别说话人ID
-4. 将识别结果中的选段复制到对应位置，或者将说话人ID输入到对应为止
-5. （可选）配置剪辑参数，偏移量与字幕设置等
-6. 点击“裁剪”或“裁剪+字幕”按钮
-
-<img src="docs/images/guide.jpg"/>
-
 使用大语言模型裁剪请参考如下教程
 
 <img src="docs/images/LLM_guide.png" width=360/>
@@ -168,6 +145,12 @@ OrcaRouter 用单一端点接入所有前沿与开源模型，无需修改 FunCl
 FunClip 也可以将 LLM 智能裁剪发送到 [Cheaper Inference](https://cheaperinference.com)——一个 OpenAI 兼容的 LLM 网关。一个 API key 即可使用多家厂商的模型。在 **LLM Model Name** 下拉框选择任意 `cheaperinference/` 模型，在 **APIKEY** 输入框粘贴 Cheaper Inference API key，点击“LLM推理”。FunClip 会去掉 `cheaperinference/` 前缀，把字幕与 prompt 发送到 `https://api.cheaperinference.com/v1/chat/completions`，返回的分段与现有“AI Clip”按钮兼容。
 
 也可以不填 UI，而是设置 `CHEAPER_INFERENCE_API_KEY` 环境变量（可选 `CHEAPER_INFERENCE_API_BASE`，默认为 `https://api.cheaperinference.com/v1`）。Key 可在 https://cheaperinference.com/signup 获取。
+
+#### 使用 OpenRouter 作为 LLM 网关（可选）
+
+FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.ai)——一个 OpenAI 兼容的模型路由网关，通过单一接口访问多家厂商的模型。在 **LLM Model Name** 下拉框选择任意 `openrouter/` 模型（或直接输入自定义的 `openrouter/<provider>/<model>` 模型 ID，例如 `openrouter/openai/gpt-4o-mini`），在 **APIKEY** 输入框粘贴 OpenRouter API key，点击“LLM推理”。FunClip 会去掉 `openrouter/` 前缀，携带 `HTTP-Referer` 和 `X-OpenRouter-Title` 来源标识请求头（`HTTP-Referer: https://github.com/modelscope/FunClip`、`X-OpenRouter-Title: FunClip`，用于向 OpenRouter 标识本应用），把字幕与 prompt 发送到 `https://openrouter.ai/api/v1/chat/completions`，返回的分段与现有“AI Clip”按钮完全兼容。
+
+也可以不填 UI，而是设置 `OPENROUTER_API_KEY` 环境变量（可选 `OPENROUTER_API_BASE`，默认为 `https://openrouter.ai/api/v1`）。Key 可在 https://openrouter.ai/keys 获取。
 
 ### B.通过命令行调用使用FunClip的相关功能
 ```shell
@@ -190,6 +173,24 @@ python funclip/videoclipper.py --stage 2 \
                        --output_file './output/res.mp4'
 ```
 
+**适用版本：** 下文的输出路径和退出状态从[提交 7c63759](https://github.com/modelscope/FunClip/tree/7c63759dee98c74635dcc8e388299f88bb183239) 起生效。v2.2.1 发布包不含此修复。
+
+这条**第二阶段视频剪辑**命令退出码为 0 时，应同时得到 `./output/res.mp4` 和 `./output/res.srt`。使用 `--output_file` 时请选择新文件名：已有的视频或同名字幕均不会被覆盖。未匹配到文字时，命令以非零状态退出，不生成这两个文件；请先从已保存的转写结果核对选词，再重试。
+
+能选中一段视频，不等于这段一定有字幕：选词靠词的时间戳，字幕来自句子标注。把[三秒样片](docs/uncaptioned-range.mp4)和[配套字幕](docs/uncaptioned-range.srt)下载到同一目录，在播放器中开启字幕。画面依次是红、蓝、红，中间一秒音调更高。只有红色的两段显示字幕；蓝色段虽然没有字幕，画面和声音仍会保留。
+
+想自己剪一次？按[不下载模型，把三秒视频的中间一秒剪出来](docs/first-offline-clip_zh.md)用本地样片导出蓝色的一秒，检查 MP4 和配套 SRT。无需先做语音识别。
+
+**如果要剪音频（当前源码）：** 先对自己的录音完成第一阶段识别。第二阶段使用同一份录音和识别结果目录。例如，文件名是 `talk.wav`，保存的转写中有“你好”，可以这样剪：
+
+```sh
+python funclip/videoclipper.py --stage 2 --lang zh --file talk.wav --output_dir ./output --dest_text '你好' --output_file ./output/quote.wav
+```
+
+这一步读取已保存的时间戳，不会重新识别。成功后会同时得到 `quote.wav` 和 `quote.srt`；不指定输出路径时，则写入识别目录下的 `result.wav` 和 `result.srt`。两个文件名都必须是新的。未匹配到文字或偏移后没有剩余音频时，命令以非零状态退出，不会把原录音当作剪辑结果。请核对所选文字、偏移或输出文件名后再试。
+
+要按说话人剪辑，把 `--dest_text '你好'` 换成 `--dest_spk spk0`，其中 `spk0` 要换成这段录音识别结果里实际出现的编号。对音频和视频，同时填说话人和文字时，以说话人为准。如果识别结果没有说话人标注，FunClip 会停止，不会改按文字导出。此时可以只填文字，或先重新识别并生成说话人标注。留空不会导出整段录音。
+
 ### C.通过创空间与Space体验FunClip
 
 [FunClip@Modelscope创空间⭐](https://modelscope.cn/studios/iic/funasr_app_clipvideo/summary)
@@ -207,11 +208,9 @@ python funclip/videoclipper.py --stage 2 \
 
 FunClip开源项目由FunASR社区维护，欢迎加入社区，交流与讨论，以及合作开发等。
 
-群二维码可能过期；如果无法扫码，请通过 [GitHub Discussions](https://github.com/modelscope/FunClip/discussions) 提问、交流想法或分享社区项目。
+请通过 [GitHub Discussions](https://github.com/modelscope/FunClip/discussions) 提问、交流想法或分享社区项目，无需先加入群聊。
 
-|                              钉钉群                                |                     微信群                      |
-|:-------------------------------------------------------------------:|:-----------------------------------------------------:|
-| <div align="left"><img src="docs/images/dingding.png" width="250"/> | <img src="docs/images/wechat.png" width="215"/></div> |
+归档图片 `docs/images/dingding.png` 和 `docs/images/wechat.png` 中的群邀请已过期，不是当前有效的入群入口。钉钉图片标注的有效期截止于 2025 年 4 月 22 日；微信图片标注为 7 天有效（7 月 15 日前）。目前尚无经过核验的新群邀请。
 
 ## 通过FunASR了解语音识别相关技术
 
