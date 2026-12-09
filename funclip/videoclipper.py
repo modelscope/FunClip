@@ -517,7 +517,11 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
     elif ext.lower() in video_suffixs:
         mode = 'video'
     else:
-        logging.error("Unsupported file format: {}\n\nplease choise one of the following: {}".format(file),audio_suffixs+video_suffixs)
+        logging.error(
+            "Unsupported file format: %s\n\nplease choose one of the following: %s",
+            file,
+            ", ".join(audio_suffixs + video_suffixs),
+        )
         sys.exit(1) # exit if the file is not supported
     while output_dir.endswith('/'):
         output_dir = output_dir[:-1]
