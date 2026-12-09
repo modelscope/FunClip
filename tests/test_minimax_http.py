@@ -63,7 +63,7 @@ def requests(monkeypatch):
 
 @pytest.mark.parametrize("base", [None, "  ", "https://api.minimaxi.com/v1",
                                   "https://custom.example/v1"])
-@pytest.mark.parametrize("model", [None, "MiniMax-M3", "MiniMax-M2.7",
+@pytest.mark.parametrize("model", [None, "MiniMax-M4", "MiniMax-M3", "MiniMax-M2.7",
                                    "MiniMax-M2.7-highspeed", "custom/saved-model"])
 @pytest.mark.parametrize("apikey", ["", "offline-explicit-key"])
 def test_launcher_serializes_selected_and_custom_models(launcher, requests, monkeypatch,
@@ -101,13 +101,14 @@ def test_dropdown_accepts_current_and_explicit_legacy_values(launcher):
     with gradio.Blocks() as demo:
         dropdown = gradio.Dropdown(**options)
     assert dropdown.value == options["value"]
-    for model in ("MiniMax-M3.1-Flash", "MiniMax-M3", "MiniMax-M2.7",
+    for model in ("MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3", "MiniMax-M2.7",
                   "MiniMax-M2.7-highspeed", "custom/saved-model"):
         selected = "minimax/" + model
         assert dropdown.preprocess(selected) == selected
     response = TestClient(gradio.routes.App.create_app(demo)).get("/")
     assert response.status_code == 200
     assert "minimax/MiniMax-M3.1-Flash" in response.text
+    assert "minimax/MiniMax-M4" in response.text
 
 
 def test_existing_default_route_is_preserved(launcher, requests):

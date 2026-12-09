@@ -131,7 +131,7 @@ Follow the guide below to explore LLM based clipping:
 
 #### Using MiniMax for transcript-based clipping (optional)
 
-The **LLM Model Name** dropdown lists `minimax/MiniMax-M3.1-Flash` first among the MiniMax presets, followed by `minimax/MiniMax-M3`. Select a model and enter your API key in **APIKEY**, or set `MINIMAX_API_KEY`. Requests use `https://api.minimax.io/v1` by default; set `MINIMAX_API_BASE=https://api.minimaxi.com/v1` for the mainland China endpoint. You can still enter an explicit legacy or custom `minimax/` model ID in the dropdown; FunClip passes it through without replacing it. See the [MiniMax model guide](https://platform.minimax.io/docs/guides/models-intro.md) for availability.
+The **LLM Model Name** dropdown lists `minimax/MiniMax-M3.1-Flash` first among the MiniMax presets, followed by `minimax/MiniMax-M4` and `minimax/MiniMax-M3`. Select a model and enter your API key in **APIKEY**, or set `MINIMAX_API_KEY`. Requests use `https://api.minimax.io/v1` by default; set `MINIMAX_API_BASE=https://api.minimaxi.com/v1` for the mainland China endpoint. You can still enter an explicit legacy or custom `minimax/` model ID in the dropdown; FunClip passes it through without replacing it. See the [MiniMax model guide](https://platform.minimax.io/docs/guides/models-intro.md) for availability.
 
 #### Using OrcaRouter as your LLM gateway (optional)
 

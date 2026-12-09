@@ -272,6 +272,7 @@ if __name__ == "__main__":
                                              "atlascloud/qwen/qwen3.5-flash",
                                              "atlascloud/deepseek-ai/deepseek-v4-pro",
                                              "minimax/MiniMax-M3.1-Flash",
+                                             "minimax/MiniMax-M4",
                                              "minimax/MiniMax-M3",
                                              "orcarouter/auto",
                                              "orcarouter/fusion",

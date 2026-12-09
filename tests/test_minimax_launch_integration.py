@@ -52,7 +52,7 @@ class TestMiniMaxLaunchIntegration(unittest.TestCase):
                    for keyword in dropdown.keywords}
         self.assertEqual(
             [model for model in options["choices"] if model.startswith("minimax/")],
-            ["minimax/MiniMax-M3.1-Flash", "minimax/MiniMax-M3"],
+            ["minimax/MiniMax-M3.1-Flash", "minimax/MiniMax-M4", "minimax/MiniMax-M3"],
         )
         self.assertTrue(options["allow_custom_value"])
         self.assertEqual(options["value"], "deepseek-chat")
