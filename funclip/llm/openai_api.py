@@ -34,6 +34,12 @@ OPENROUTER_DEFAULT_HEADERS = {
     "X-OpenRouter-Title": "FunClip",
 }
 
+# Nodecode exposes an OpenAI-compatible chat completions endpoint with
+# memory-only zero data retention. Model IDs (e.g. `nodecode-cyber-v1`)
+# are sent bare after stripping the `nodecode/` prefix.
+NODECODE_API_BASE = "https://api.nodecode.ai/v1"
+NODECODE_MODEL_PREFIX = "nodecode/"
+
 
 def _resolve_model_config(model):
     base_url = None
@@ -90,6 +96,16 @@ def _resolve_model_config(model):
             base_url = OPENROUTER_API_BASE
         api_key_env = "OPENROUTER_API_KEY"
         default_headers = dict(OPENROUTER_DEFAULT_HEADERS)
+    elif model.startswith(NODECODE_MODEL_PREFIX):
+        model = model[len(NODECODE_MODEL_PREFIX):].strip()
+        if not model:
+            raise ValueError(
+                "Model name is empty after stripping nodecode/ prefix"
+            )
+        base_url = os.environ.get("NODECODE_API_BASE", NODECODE_API_BASE).strip()
+        if not base_url:
+            base_url = NODECODE_API_BASE
+        api_key_env = "NODECODE_API_KEY"
     elif model.startswith("deepseek"):
         base_url = "https://api.deepseek.com"
     elif model.startswith("gpt-3.5-turbo"):
