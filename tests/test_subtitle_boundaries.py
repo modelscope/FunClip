@@ -30,3 +30,10 @@ def test_offset_of_one_sample_before_a_millisecond_is_not_rounded_up():
 def test_clip_ending_inside_first_word_has_no_finished_token():
     sentences = [{"text": "one", "timestamp": [[0, 1001]]}]
     assert generate_srt_clip(sentences, 0, 16015 / 16000) == ("", [], 1)
+
+
+def test_clip_starting_inside_a_word_keeps_the_cue_in_the_output_region():
+    sentences = [{"text": "one", "timestamp": [[1000, 2000]]}]
+    srt, subs, _ = generate_srt_clip(sentences, 1.25, 2, time_acc_ost=0.75)
+    assert srt.splitlines()[1] == "00:00:00,750 --> 00:00:01,500"
+    assert subs == [((0.75, 1.5), "one")]
