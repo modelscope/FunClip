@@ -34,6 +34,12 @@ OPENROUTER_DEFAULT_HEADERS = {
     "X-OpenRouter-Title": "FunClip",
 }
 
+# Atlara is a local-first, OpenAI-compatible AI API. Its model IDs are
+# case-sensitive and may contain a slash (e.g. `qwen/qwen3.8-27b`), so only the
+# `atlara/` prefix is stripped and the rest is sent unchanged.
+ATLARA_API_BASE = "https://api.atlara.ai/v1"
+ATLARA_MODEL_PREFIX = "atlara/"
+
 
 def _resolve_model_config(model):
     base_url = None
@@ -90,6 +96,16 @@ def _resolve_model_config(model):
             base_url = OPENROUTER_API_BASE
         api_key_env = "OPENROUTER_API_KEY"
         default_headers = dict(OPENROUTER_DEFAULT_HEADERS)
+    elif model.startswith(ATLARA_MODEL_PREFIX):
+        model = model[len(ATLARA_MODEL_PREFIX):].strip()
+        if not model:
+            raise ValueError(
+                "Model name is empty after stripping atlara/ prefix"
+            )
+        base_url = os.environ.get("ATLARA_API_BASE", ATLARA_API_BASE).strip()
+        if not base_url:
+            base_url = ATLARA_API_BASE
+        api_key_env = "ATLARA_API_KEY"
     elif model.startswith("deepseek"):
         base_url = "https://api.deepseek.com"
     elif model.startswith("gpt-3.5-turbo"):

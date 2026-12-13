@@ -152,6 +152,12 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 
 也可以不填 UI，而是设置 `OPENROUTER_API_KEY` 环境变量（可选 `OPENROUTER_API_BASE`，默认为 `https://openrouter.ai/api/v1`）。Key 可在 https://openrouter.ai/keys 获取。
 
+#### 使用 Atlara 作为 LLM 服务（可选）
+
+FunClip 也可以将 LLM 智能裁剪发送到 [Atlara](https://atlara.ai)——一个本地优先、OpenAI 兼容的 AI API。Atlara 桌面应用在你自己的电脑上运行开源模型，同一个 API（`https://api.atlara.ai/v1`）也在云端提供这些模型；一个 key 即可使用开源模型（DeepSeek、GLM、Qwen）以及 Claude、GPT 和 Gemini。在 **LLM Model Name** 下拉框选择任意 `atlara/` 模型（或输入 https://atlara.ai/models 中任意 `atlara/<模型 ID>`，模型 ID 区分大小写），在 **APIKEY** 输入框粘贴 Atlara API key，点击“LLM推理”。FunClip 会去掉 `atlara/` 前缀，把字幕与 prompt 发送到 `https://api.atlara.ai/v1/chat/completions`，返回的分段与现有“AI Clip”按钮兼容。
+
+也可以不填 UI，而是设置 `ATLARA_API_KEY` 环境变量（可选 `ATLARA_API_BASE`，默认为 `https://api.atlara.ai/v1`）。Key 可在 https://cloud.atlara.ai 获取（文档：https://cloud.atlara.ai/docs）。
+
 ### B.通过命令行调用使用FunClip的相关功能
 ```shell
 # 下载下面命令用到的示例视频
