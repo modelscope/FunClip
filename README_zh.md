@@ -152,6 +152,12 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 
 也可以不填 UI，而是设置 `OPENROUTER_API_KEY` 环境变量（可选 `OPENROUTER_API_BASE`，默认为 `https://openrouter.ai/api/v1`）。Key 可在 https://openrouter.ai/keys 获取。
 
+#### 使用 Nodecode 作为 LLM 提供商（可选）
+
+FunClip 也可以将 LLM 智能裁剪路由到 [Nodecode](https://nodecode.ai/zero-data-retention)，这是一个提供内存级零数据保留的 OpenAI 兼容 API（不会记录或向磁盘写入提示词与输出内容，按账号加盐的 KV 缓存会在空闲 30 分钟后自动清除）。在 **LLM Model Name** 下拉框选择 `nodecode/nodecode-cyber-v1`（或输入其他 `nodecode/<model>` 模型 ID），在 **APIKEY** 输入框粘贴 Nodecode API key，点击“LLM推理”。FunClip 会去掉 `nodecode/` 前缀，把字幕与 prompt 发送到 `https://api.nodecode.ai/v1/chat/completions`，返回的分段与现有“AI Clip”按钮完全兼容。
+
+也可以不填 UI，而是设置 `NODECODE_API_KEY` 环境变量（可选 `NODECODE_API_BASE`，默认为 `https://api.nodecode.ai/v1`）。Nodecode 为自助付费 API，Key 可在 https://nodecode.ai/account/keys 获取，模型文档见 https://nodecode.ai/docs/cyber。
+
 ### B.通过命令行调用使用FunClip的相关功能
 ```shell
 # 下载下面命令用到的示例视频
