@@ -36,7 +36,10 @@ class Text2SRT():
     def __init__(self, text, timestamp, offset=0):
         self.token_list = text
         self.timestamp = timestamp
-        start, end = timestamp[0][0] - offset, timestamp[-1][1] - offset
+        # A cut can start inside the first retained word. Clamp before adding
+        # the output offset so this cue cannot reach into the previous clip.
+        start = max(0, timestamp[0][0] - offset)
+        end = timestamp[-1][1] - offset
         self.start_sec, self.end_sec = start, end
         self.start_time = time_convert(start)
         self.end_time = time_convert(end)

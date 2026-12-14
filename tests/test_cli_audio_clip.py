@@ -48,6 +48,20 @@ def test_selected_audio_and_subtitle(recording):
         "1", "00:00:00,000 --> 00:00:01,000", "later"]
 
 
+def test_trimmed_cues_start_at_their_own_audio_region(recording):
+    source, state, samples = recording
+    result = clip(source, state, "early#later", "--start_ost", 250)
+    assert result.returncode == 0, result.stderr
+
+    exported, rate = sf.read(state / "result.wav", dtype="int16")
+    assert rate == 16000
+    np.testing.assert_array_equal(exported, np.concatenate([samples[4000:16000], samples[20000:]]))
+    assert (state / "result.srt").read_text().strip().split("\n\n") == [
+        "1\n00:00:00,000 --> 00:00:00,750\nearly",
+        "2\n00:00:00,750 --> 00:00:01,500\nlater",
+    ]
+
+
 @pytest.mark.parametrize(("query", "options"), [("absent", []), ("later", ["--start_ost", 3000])])
 def test_empty_selection_produces_no_files(recording, query, options):
     source, state, _ = recording
