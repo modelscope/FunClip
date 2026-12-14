@@ -37,3 +37,16 @@ def test_clip_starting_inside_a_word_keeps_the_cue_in_the_output_region():
     srt, subs, _ = generate_srt_clip(sentences, 1.25, 2, time_acc_ost=0.75)
     assert srt.splitlines()[1] == "00:00:00,750 --> 00:00:01,500"
     assert subs == [((0.75, 1.5), "one")]
+
+
+def test_clip_preserves_han_characters_after_an_english_word():
+    sentences = [{"text": "AI模型", "timestamp": [[0, 500], [500, 750], [750, 1000]]}]
+    srt, subs, _ = generate_srt_clip(sentences, 0.5, 1)
+    assert srt.splitlines() == ["1", "00:00:00,000 --> 00:00:00,500", "模型"]
+    assert subs == [((0.0, 0.5), "模型")]
+
+
+def test_clip_ending_before_han_character_keeps_only_the_preceding_word():
+    sentences = [{"text": "café-2版", "timestamp": [[0, 500], [500, 750]]}]
+    _, subs, _ = generate_srt_clip(sentences, 0, 0.5)
+    assert subs == [((0.0, 0.5), "café-2")]
