@@ -54,6 +54,31 @@ class TestOpenAICompatibleRouting(unittest.TestCase):
         with self.assertRaises(ValueError):
             openai_call("key", "atlascloud/", "text")
 
+    def test_openai_models_use_default_openai_base_url(self):
+        for model in ("gpt-5.6-terra", "gpt-5.6-sol"):
+            with self.subTest(model=model):
+                client = MagicMock()
+                client.chat.completions.create.return_value = _mock_completion()
+
+                with patch("funclip.llm.openai_api.OpenAI", return_value=client) as openai_cls:
+                    openai_call("openai-key", model, "text")
+
+                openai_cls.assert_called_once_with(api_key="openai-key", base_url=None)
+                call_kwargs = client.chat.completions.create.call_args[1]
+                self.assertEqual(call_kwargs["model"], model)
+
+    def test_moonshot_models_use_moonshot_base_url(self):
+        client = MagicMock()
+        client.chat.completions.create.return_value = _mock_completion()
+
+        with patch("funclip.llm.openai_api.OpenAI", return_value=client) as openai_cls:
+            openai_call("moonshot-key", "moonshot-v1-8k", "text")
+
+        openai_cls.assert_called_once_with(
+            api_key="moonshot-key",
+            base_url="https://api.moonshot.cn/v1",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
