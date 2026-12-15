@@ -74,25 +74,25 @@ def generate_vad_data(data, sd_sentences, sr=16000):
 
 def write_state(output_dir, state):
     for key in ['/recog_res_raw', '/timestamp', '/sentences']:#, '/sd_sentences']:
-        with open(output_dir+key, 'w') as fout:
+        with open(output_dir+key, 'w', encoding='utf-8') as fout:
             fout.write(str(state[key[1:]]))
     if 'sd_sentences' in state:
-        with open(output_dir+'/sd_sentences', 'w') as fout:
+        with open(output_dir+'/sd_sentences', 'w', encoding='utf-8') as fout:
             fout.write(str(state['sd_sentences']))
 
 def load_state(output_dir):
     state = {}
-    with open(output_dir+'/recog_res_raw') as fin:
+    with open(output_dir+'/recog_res_raw', encoding='utf-8') as fin:
         line = fin.read()
         state['recog_res_raw'] = line
-    with open(output_dir+'/timestamp') as fin:
+    with open(output_dir+'/timestamp', encoding='utf-8') as fin:
         line = fin.read()
         state['timestamp'] = eval(line)
-    with open(output_dir+'/sentences') as fin:
+    with open(output_dir+'/sentences', encoding='utf-8') as fin:
         line = fin.read()
         state['sentences'] = eval(line)
     if os.path.exists(output_dir+'/sd_sentences'):
-        with open(output_dir+'/sd_sentences') as fin:
+        with open(output_dir+'/sd_sentences', encoding='utf-8') as fin:
             line = fin.read()
             state['sd_sentences'] = eval(line)
     return state
