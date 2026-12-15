@@ -40,3 +40,21 @@ def test_state_round_trip_with_non_utf8_locale_encoding():
         cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8",
     )
     assert result.returncode == 0, result.stderr
+
+
+# Output directories written by earlier versions on a Chinese Windows are in GBK.
+def test_load_state_reads_files_written_in_the_locale_code_page(tmp_path, monkeypatch):
+    import locale
+    from funclip.utils import trans_utils
+
+    monkeypatch.setattr(locale, "getpreferredencoding", lambda do_setlocale=True: "gbk")
+    text = "你好 世界 hello"
+    sentences = [{"text": "你好世界", "timestamp": [[0, 400]], "spk": 0}]
+    (tmp_path / "recog_res_raw").write_bytes(text.encode("gbk"))
+    (tmp_path / "timestamp").write_bytes(b"[[0, 400]]")
+    (tmp_path / "sentences").write_bytes(str(sentences).encode("gbk"))
+
+    state = trans_utils.load_state(str(tmp_path))
+
+    assert state["recog_res_raw"] == text
+    assert state["sentences"] == sentences

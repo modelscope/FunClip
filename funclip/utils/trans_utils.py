@@ -3,6 +3,7 @@
 # Copyright FunASR (https://github.com/alibaba-damo-academy/FunClip). All Rights Reserved.
 #  MIT License  (https://opensource.org/licenses/MIT)
 
+import locale
 import os
 import re
 import numpy as np  
@@ -80,21 +81,23 @@ def write_state(output_dir, state):
         with open(output_dir+'/sd_sentences', 'w', encoding='utf-8') as fout:
             fout.write(str(state['sd_sentences']))
 
+def _read_state_file(path):
+    # 旧版本在 Windows 上用系统代码页写状态文件（中文系统是 GBK），新版本写 UTF-8；
+    # 先按 UTF-8 解码，失败再按系统代码页读，旧输出目录才不会读不出来
+    with open(path, 'rb') as fin:
+        raw = fin.read()
+    try:
+        return raw.decode('utf-8')
+    except UnicodeDecodeError:
+        return raw.decode(locale.getpreferredencoding(False))
+
 def load_state(output_dir):
     state = {}
-    with open(output_dir+'/recog_res_raw', encoding='utf-8') as fin:
-        line = fin.read()
-        state['recog_res_raw'] = line
-    with open(output_dir+'/timestamp', encoding='utf-8') as fin:
-        line = fin.read()
-        state['timestamp'] = eval(line)
-    with open(output_dir+'/sentences', encoding='utf-8') as fin:
-        line = fin.read()
-        state['sentences'] = eval(line)
+    state['recog_res_raw'] = _read_state_file(output_dir+'/recog_res_raw')
+    state['timestamp'] = eval(_read_state_file(output_dir+'/timestamp'))
+    state['sentences'] = eval(_read_state_file(output_dir+'/sentences'))
     if os.path.exists(output_dir+'/sd_sentences'):
-        with open(output_dir+'/sd_sentences', encoding='utf-8') as fin:
-            line = fin.read()
-            state['sd_sentences'] = eval(line)
+        state['sd_sentences'] = eval(_read_state_file(output_dir+'/sd_sentences'))
     return state
 
 def convert_pcm_to_float(data):
