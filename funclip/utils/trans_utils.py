@@ -108,13 +108,14 @@ def convert_pcm_to_float(data):
         bit_depth = 32
     elif data.dtype == np.int8:
         bit_depth = 8
+    elif data.dtype == np.uint8:
+        # 8-bit WAV PCM is unsigned with a 128 midpoint
+        return (data.astype(np.float64) - 128.0) / 128.0
     else:
         raise ValueError("Unsupported audio data type")
 
-    # Now handle the integer types
+    # Signed integer PCM is centered on zero
     max_int_value = float(2 ** (bit_depth - 1))
-    if bit_depth == 8:
-        data = data - 128
     return (data.astype(np.float64) / max_int_value)
 
 def convert_time_to_millis(time_str):
