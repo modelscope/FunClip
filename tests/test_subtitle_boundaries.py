@@ -1,4 +1,4 @@
-from funclip.utils.subtitle_utils import generate_srt_clip
+from funclip.utils.subtitle_utils import generate_srt, generate_srt_clip
 
 
 def test_word_ending_at_exact_clip_boundary_is_included():
@@ -50,3 +50,14 @@ def test_clip_starting_inside_a_word_keeps_the_cue_in_the_output_region():
     srt, subs, _ = generate_srt_clip(sentences, 1.25, 2, time_acc_ost=0.75)
     assert srt.splitlines()[1] == "00:00:00,750 --> 00:00:01,500"
     assert subs == [((0.75, 1.5), "one")]
+
+
+def test_speaker_labeled_cues_are_separated_by_blank_lines():
+    sentences = [
+        {"text": "one", "timestamp": [[0, 1000]], "spk": 0},
+        {"text": "two", "timestamp": [[1000, 2000]], "spk": 1},
+    ]
+    assert generate_srt(sentences) == (
+        "1  spk0\n00:00:00,000 --> 00:00:01,000\none\n\n"
+        "2  spk1\n00:00:01,000 --> 00:00:02,000\ntwo\n\n"
+    )
