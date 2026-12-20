@@ -289,7 +289,7 @@ if __name__ == "__main__":
                                     value="deepseek-chat",
                                     label="LLM Model Name",
                                     allow_custom_value=True)
-                                apikey_input = gr.Textbox(label="APIKEY")
+                                apikey_input = gr.Textbox(label="APIKEY", type="password")
                             llm_button =  gr.Button("LLM推理 | LLM Inference（首先进行识别，非g4f需配置对应apikey）", variant="primary")
                         llm_result = gr.Textbox(label="LLM Clipper Result")
                         with gr.Row():

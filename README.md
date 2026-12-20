@@ -129,6 +129,8 @@ Follow the guide below to explore LLM based clipping:
 
 <img src="docs/images/LLM_guide.png" width=360/>
 
+For direct GPT access, choose `gpt-5.6-terra` or `gpt-5.6-sol` under **LLM Model Name** and enter the corresponding API key. For a custom `moonshot-*` model, enter your Moonshot key. This route uses `https://api.moonshot.cn/v1` and requires an explicit key. Replace the key whenever you switch providers. LLM clipping sends the prompt and subtitle text to the selected service. For local editing, select the transcript manually and skip LLM inference.
+
 #### Using OrcaRouter as your LLM gateway (optional)
 
 Besides the transcript-based LLMs above, FunClip can route LLM-assisted clipping through [OrcaRouter](https://www.orcarouter.ai), an OpenAI-compatible smart-routing gateway. Select any `orcarouter/` model in the **LLM Model Name** dropdown (`orcarouter/auto` routes each request to the best model for the task), paste an OrcaRouter API key in the **APIKEY** box, and click 'LLM Inference' — FunClip sends the transcript and prompts to `https://api.orcarouter.ai/v1/chat/completions`, and the returned segments work with the existing 'AI Clip' button unchanged.

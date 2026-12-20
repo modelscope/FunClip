@@ -67,6 +67,19 @@ class TestOpenAICompatibleRouting(unittest.TestCase):
                 call_kwargs = client.chat.completions.create.call_args[1]
                 self.assertEqual(call_kwargs["model"], model)
 
+    def test_moonshot_requires_its_own_key_before_client_creation(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "unrelated-key"}, clear=True):
+            with patch("funclip.llm.openai_api.OpenAI") as client:
+                for missing in (None, "", "   "):
+                    with self.subTest(key=missing), self.assertRaisesRegex(ValueError, "Moonshot"):
+                        openai_call(missing, "moonshot-v1-8k", "text")
+                client.assert_not_called()
+
+    def test_old_openai_model_names_stay_on_the_default_route(self):
+        with patch("funclip.llm.openai_api.OpenAI") as client:
+            openai_call("openai-key", "gpt-3.5-turbo", "text")
+            client.assert_called_once_with(api_key="openai-key", base_url=None)
+
     def test_moonshot_models_use_moonshot_base_url(self):
         client = MagicMock()
         client.chat.completions.create.return_value = _mock_completion()

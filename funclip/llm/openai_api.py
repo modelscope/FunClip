@@ -2,6 +2,7 @@ import os
 import logging
 from openai import OpenAI
 
+MOONSHOT_API_BASE = "https://api.moonshot.cn/v1"
 ATLASCLOUD_API_BASE = "https://api.atlascloud.ai/v1"
 ATLASCLOUD_MODEL_PREFIX = "atlascloud/"
 
@@ -93,7 +94,7 @@ def _resolve_model_config(model):
     elif model.startswith("deepseek"):
         base_url = "https://api.deepseek.com"
     elif model.startswith("moonshot"):
-        base_url = "https://api.moonshot.cn/v1"
+        base_url = MOONSHOT_API_BASE
 
     return model, base_url, api_key_env, default_headers
 
@@ -122,6 +123,9 @@ def openai_call(apikey,
                 user_content="如何做西红柿炖牛腩？", 
                 system_content=None):
     model, base_url, api_key_env, default_headers = _resolve_model_config(model)
+    # The SDK can otherwise inherit OPENAI_API_KEY for a different provider.
+    if base_url == MOONSHOT_API_BASE and not (apikey or "").strip():
+        raise ValueError("Enter a Moonshot API key for this model.")
     if not apikey and api_key_env:
         apikey = os.environ.get(api_key_env, "").strip()
         if not apikey:

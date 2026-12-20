@@ -132,6 +132,8 @@ MOSS 端到端完成分段与说话人分离。`spkS01`、`spkS02` 等值只是�
 
 <img src="docs/images/LLM_guide.png" width=360/>
 
+在 **LLM Model Name** 里选择 `gpt-5.6-terra` 或 `gpt-5.6-sol`，填入对应的 API 密钥。手动填写 `moonshot-*` 模型名时，请提供 Moonshot 密钥。该请求发往 `https://api.moonshot.cn/v1`，密钥不能为空。切换服务商时请一并更换密钥。大模型剪辑会把提示词和字幕正文发给所选服务商。如需在本地剪辑，可直接选择转写文本，跳过大模型推理。
+
 #### 使用 OrcaRouter 作为 LLM 网关（可选）
 
 除基于字幕的 LLM 外，FunClip 也可以将 LLM 智能裁剪路由到 [OrcaRouter](https://www.orcarouter.ai)——一个 OpenAI 兼容的智能路由网关。在 **LLM Model Name** 下拉框选择任意 `orcarouter/` 模型（`orcarouter/auto` 会自动为任务选择最佳模型），在 **APIKEY** 输入框粘贴 OrcaRouter API key，点击“LLM推理”——FunClip 会把字幕与 prompt 发送到 `https://api.orcarouter.ai/v1/chat/completions`，返回的分段与现有“AI Clip”按钮完全兼容。
