@@ -28,9 +28,10 @@ def time_convert(ms):
     return "{}:{}:{},{}".format(h, mi, s, tail)
 
 def str2list(text):
-    pattern = re.compile(r'[\u4e00-\u9fff]|[\w-]+', re.UNICODE)
-    elements = pattern.findall(text)
-    return elements
+    # Unicode \w also matches Han characters. Keep each one aligned with
+    # its own timestamp even when it directly follows a word or a number.
+    spaced = re.sub(r'([\u4e00-\u9fff])', r' \1 ', text)
+    return re.findall(r'[\w-]+', spaced)
 
 class Text2SRT():
     def __init__(self, text, timestamp, offset=0):
