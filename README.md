@@ -200,6 +200,8 @@ python funclip/videoclipper.py --stage 2 --lang en --file talk.wav --output_dir 
 
 This step reads the saved timing; it does not run recognition again. Success writes both `quote.wav` and `quote.srt`. Without `--output_file`, the names are `result.wav` and `result.srt` in the state directory. Neither name may already exist. A missing match or offsets that leave no audio cause a nonzero exit, not an export of the original recording. Check your selection or choose a fresh output name before retrying.
 
+For Chinese text from [SenseVoice](https://github.com/QwenAudio/SenseVoice), copy the phrase directly, for example `--dest_text "今天我们"`. You can use continuous Chinese even if the saved transcript has spaces between characters. If several characters share one timestamp, select the whole timed word. FunClip skips matches with ambiguous boundaries.
+
 For audio, `--start_ost 250` trims 250 ms from the start of each match. If the cut falls inside a word, its subtitle starts at the beginning of that retained region, not in the preceding clip.
 
 **Clip by speaker (current source).** Request speaker labels in stage 1, then look in `talk-state/total.srt` for an ID such as `spk0`. The ID appears in the caption text and applies only to this recording. Use the same input and state directory in both commands.
