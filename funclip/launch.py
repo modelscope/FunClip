@@ -263,9 +263,8 @@ if __name__ == "__main__":
                                     choices=[
                                         "deepseek-chat",
                                         "qwen-plus",
-                                             "gpt-3.5-turbo",
-                                             "gpt-3.5-turbo-0125",
-                                             "gpt-4-turbo",
+                                             "gpt-5.6-terra",
+                                             "gpt-5.6-sol",
                                              "g4f-gpt-3.5-turbo",
                                              "litellm/openai/gpt-4o",
                                              "litellm/anthropic/claude-sonnet-4-6",
@@ -290,7 +289,7 @@ if __name__ == "__main__":
                                     value="deepseek-chat",
                                     label="LLM Model Name",
                                     allow_custom_value=True)
-                                apikey_input = gr.Textbox(label="APIKEY")
+                                apikey_input = gr.Textbox(label="APIKEY", type="password")
                             llm_button =  gr.Button("LLM推理 | LLM Inference（首先进行识别，非g4f需配置对应apikey）", variant="primary")
                         llm_result = gr.Textbox(label="LLM Clipper Result")
                         with gr.Row():
