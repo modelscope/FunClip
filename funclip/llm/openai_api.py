@@ -92,7 +92,7 @@ def _resolve_model_config(model):
         default_headers = dict(OPENROUTER_DEFAULT_HEADERS)
     elif model.startswith("deepseek"):
         base_url = "https://api.deepseek.com"
-    elif model.startswith("gpt-3.5-turbo"):
+    elif model.startswith("moonshot"):
         base_url = "https://api.moonshot.cn/v1"
 
     return model, base_url, api_key_env, default_headers
@@ -112,13 +112,13 @@ if __name__ == '__main__':
                 "content": demo_prompt,
             }
         ],
-        model="gpt-3.5-turbo-0125",
+        model="gpt-5.6-terra",
     )
     print(chat_completion.choices[0].message.content)
     
     
 def openai_call(apikey, 
-                model="gpt-3.5-turbo", 
+                model="gpt-5.6-terra",
                 user_content="如何做西红柿炖牛腩？", 
                 system_content=None):
     model, base_url, api_key_env, default_headers = _resolve_model_config(model)

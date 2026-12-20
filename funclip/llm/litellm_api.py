@@ -14,7 +14,7 @@ def _import_litellm():
 
 
 def litellm_call(apikey,
-                 model="openai/gpt-3.5-turbo",
+                 model="openai/gpt-5.6-terra",
                  user_content="How to make tomato beef stew?",
                  system_content=None):
     litellm = _import_litellm()
