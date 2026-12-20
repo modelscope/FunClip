@@ -94,3 +94,50 @@ def test_disabled_switch_clears_labels_in_reused_state():
     previous = {"sd_sentences": [{"spk": 1, "timestamp": [[0, 10]]}]}
     _, _, state = clipper.recog((16000, np.zeros(160)), sd_switch="No", state=previous)
     assert "sd_sentences" not in state
+
+
+@pytest.mark.parametrize("lang", ["zh", "en"])
+@pytest.mark.parametrize("count", [None, 2])
+def test_stage_one_passes_only_explicit_speaker_count(tmp_path, monkeypatch, lang, count):
+    source = tmp_path / "talk.wav"
+    sf.write(source, np.zeros(1600), 16000)
+    options = {}
+
+    def create(**kwargs):
+        options.update(kwargs)
+        return RecorderASR()
+
+    monkeypatch.setitem(sys.modules, "funasr", SimpleNamespace(AutoModel=create))
+    args = ["--stage", "1", "--file", str(source), "--lang", lang,
+            "--output_dir", str(tmp_path / "state"), "--sd_switch", "yes"]
+    if count is not None:
+        args.extend(["--preset_spk_num", str(count)])
+    main(args)
+    assert "spk_model" in options
+    if count is None:
+        assert "preset_spk_num" not in options
+    else:
+        assert options["preset_spk_num"] == count
+
+
+@pytest.mark.parametrize("stage, switch, count", [
+    ("1", "yes", "0"), ("1", "yes", "-1"), ("1", "no", "2"), ("2", "yes", "2"),
+])
+def test_reject_speaker_count_before_loading_models(tmp_path, capsys, stage, switch, count):
+    output = tmp_path / "state"
+    with pytest.raises(SystemExit) as exc:
+        main(["--stage", stage, "--file", "talk.wav", "--sd_switch", switch,
+              "--preset_spk_num", count, "--output_dir", str(output)])
+    assert exc.value.code == 2
+    assert "--preset_spk_num requires" in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_config_rejects_boolean_speaker_count(tmp_path, capsys):
+    config = tmp_path / "options.yml"
+    config.write_text("preset_spk_num: true\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        main(["--stage", "1", "--file", "talk.wav", "--sd_switch", "yes",
+              "--config", str(config), "--output_dir", str(tmp_path / "state")])
+    assert exc.value.code == 2
+    assert "--preset_spk_num requires" in capsys.readouterr().err
