@@ -200,7 +200,16 @@ This step reads the saved timing; it does not run recognition again. Success wri
 
 For audio, `--start_ost 250` trims 250 ms from the start of each match. If the cut falls inside a word, its subtitle starts at the beginning of that retained region, not in the preceding clip.
 
-To clip by speaker instead, replace `--dest_text later` with `--dest_spk spk0` **only if your recognition result lists that ID**. A speaker selection takes priority over text for both audio and video. Without speaker labels, FunClip stops instead of exporting a text match. Use text alone, or recognize the recording with speaker labels first. Leaving the selection blank does not mean “export everything.”
+**Clip by speaker (current source).** Request speaker labels in stage 1, then look in `talk-state/total.srt` for an ID such as `spk0`. The ID appears in the caption text and applies only to this recording. Use the same input and state directory in both commands.
+
+```sh
+python funclip/videoclipper.py --stage 1 --file talk.wav --output_dir ./talk-state --sd_switch yes
+python funclip/videoclipper.py --stage 2 --file talk.wav --output_dir ./talk-state --dest_spk spk0 --output_file ./talk-state/speaker.wav
+```
+
+If stage 1 ran without speaker labels, rerun it with `--sd_switch yes`. Running stage 1 again with the default `no` clears the previous speaker selection data. Use a separate directory for each recording.
+
+To adapt the text example above, replace `--dest_text later` with `--dest_spk spk0` **only if your recognition result lists that ID**. A speaker selection takes priority over text for both audio and video. Without speaker labels, FunClip stops instead of exporting a text match. Use text alone, or recognize the recording with speaker labels first. Leaving the selection blank does not mean “export everything.”
 
 <a name="Community"></a>
 ## Community Communication🍟

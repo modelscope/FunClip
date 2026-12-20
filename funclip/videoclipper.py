@@ -211,6 +211,7 @@ class VideoClipper():
                                                     cache={})
             res_text, raw_text, timestamp, sentence_info = _normalize_recognition_result(rec_result[0])
             res_srt = generate_srt(sentence_info)
+            state.pop('sd_sentences', None)
         state['recog_res_raw'] = raw_text
         state['timestamp'] = timestamp
         state['sentences'] = sentence_info
@@ -399,7 +400,7 @@ def get_parser():
         type=str,
         choices=("no", "yes"),
         default="no",
-        help="Turn on the speaker diarization or not",
+        help="Use yes in stage 1 to request speaker labels for --dest_spk",
     )
     parser.add_argument(
         "--output_dir",

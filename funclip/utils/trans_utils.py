@@ -6,6 +6,7 @@
 import locale
 import os
 import re
+from pathlib import Path
 import numpy as np  
 
 PUNC_LIST = ['，', '。', '！', '？', '、', ',', '.', '?', '!']
@@ -74,12 +75,15 @@ def generate_vad_data(data, sd_sentences, sr=16000):
     return vad_data
 
 def write_state(output_dir, state):
-    for key in ['/recog_res_raw', '/timestamp', '/sentences']:#, '/sd_sentences']:
+    for key in ['/recog_res_raw', '/timestamp', '/sentences']:
         with open(output_dir+key, 'w', encoding='utf-8') as fout:
             fout.write(str(state[key[1:]]))
     if 'sd_sentences' in state:
         with open(output_dir+'/sd_sentences', 'w', encoding='utf-8') as fout:
             fout.write(str(state['sd_sentences']))
+    else:
+        # Stage 2 must never select spans left by a previous recognition run.
+        (Path(output_dir) / 'sd_sentences').unlink(missing_ok=True)
 
 def _read_state_file(path):
     # 旧版本在 Windows 上用系统代码页写状态文件（中文系统是 GBK），新版本写 UTF-8；

@@ -20,6 +20,8 @@ class DummyVideoClip:
 
 
 class DummyVideo:
+    duration = 1.0
+
     def __init__(self):
         self.subclip_calls = []
 

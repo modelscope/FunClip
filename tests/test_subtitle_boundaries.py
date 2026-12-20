@@ -58,6 +58,19 @@ def test_speaker_labeled_cues_are_separated_by_blank_lines():
         {"text": "two", "timestamp": [[1000, 2000]], "spk": 1},
     ]
     assert generate_srt(sentences) == (
-        "1  spk0\n00:00:00,000 --> 00:00:01,000\none\n\n"
-        "2  spk1\n00:00:01,000 --> 00:00:02,000\ntwo\n\n"
+        "1\n00:00:00,000 --> 00:00:01,000\nspk0: one\n\n"
+        "2\n00:00:01,000 --> 00:00:02,000\nspk1: two\n\n"
     )
+
+
+def test_missing_timestamp_and_null_speaker_do_not_add_a_gap_or_label():
+    sentences = [
+        {"text": "unknown", "timestamp": [], "spk": 0},
+        {"text": "one", "timestamp": [[0, 1000]], "spk": None},
+    ]
+    assert generate_srt(sentences) == "1\n00:00:00,000 --> 00:00:01,000\none\n\n"
+
+
+def test_speaker_label_preserves_tokenized_caption_text():
+    sentence = {"text": ["AI", "模", "型"], "timestamp": [[0, 500], [500, 750], [750, 1000]], "spk": "S01"}
+    assert generate_srt([sentence]).splitlines()[2] == "spkS01: AI模型"
