@@ -403,6 +403,11 @@ def get_parser():
         help="Use yes in stage 1 to request speaker labels for --dest_spk",
     )
     parser.add_argument(
+        "--preset_spk_num",
+        type=int,
+        help="Known speaker count for stage 1 with --sd_switch yes. Omit to estimate automatically.",
+    )
+    parser.add_argument(
         "--output_dir",
         type=str,
         default='./output',
@@ -509,7 +514,8 @@ def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, st
     logging.warning("Saved clipped video to %s and subtitles to %s", video, subtitle)
 
 
-def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, end_ost, output_file, config=None, lang='zh'):
+def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, end_ost, output_file, config=None, lang='zh',
+           preset_spk_num=None):
     audio_suffixs = ['.wav','.mp3','.aac','.m4a','.flac']
     video_suffixs = ['.mp4','.avi','.mkv','.flv','.mov','.webm','.ts','.mpeg']
     _,ext = os.path.splitext(file)
@@ -530,13 +536,14 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
         os.mkdir(output_dir)
     if stage == 1:
         from funasr import AutoModel
-        # initialize funasr automodel
+        speaker_options = {} if preset_spk_num is None else {"preset_spk_num": preset_spk_num}
         logging.warning("Initializing modelscope asr pipeline.")
         if lang == 'zh':
             funasr_model = AutoModel(model="iic/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch",
                     vad_model="damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
                     punc_model="damo/punc_ct-transformer_zh-cn-common-vocab272727-pytorch",
                     spk_model="damo/speech_campplus_sv_zh-cn_16k-common",
+                    **speaker_options,
                     )
             audio_clipper = VideoClipper(funasr_model)
             audio_clipper.lang = 'zh'
@@ -545,6 +552,7 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
                                 vad_model="damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
                                 punc_model="damo/punc_ct-transformer_zh-cn-common-vocab272727-pytorch",
                                 spk_model="damo/speech_campplus_sv_zh-cn_16k-common",
+                                **speaker_options,
                                 )
             audio_clipper = VideoClipper(funasr_model)
             audio_clipper.lang = 'en'
@@ -582,6 +590,11 @@ def main(cmd=None):
     args = parser.parse_args(cmd)
     if args.stage == 1 and args.lang not in ("zh", "en"):
         parser.error(f"--lang {args.lang!r} is not supported for stage 1; choose zh or en")
+    if args.preset_spk_num is not None:
+        if type(args.preset_spk_num) is not int or args.preset_spk_num < 1:
+            parser.error("--preset_spk_num requires a positive integer")
+        if args.stage != 1 or args.sd_switch != "yes":
+            parser.error("--preset_spk_num requires --stage 1 --sd_switch yes")
     kwargs = vars(args)
     runner(**kwargs)
 

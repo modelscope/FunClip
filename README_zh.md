@@ -204,6 +204,8 @@ python funclip/videoclipper.py --stage 1 --file talk.wav --output_dir ./talk-sta
 python funclip/videoclipper.py --stage 2 --file talk.wav --output_dir ./talk-state --dest_spk spk0 --output_file ./talk-state/speaker.wav
 ```
 
+如果短访谈中两个人都被标成了 `spk0`，可以在第一阶段的 `--sd_switch yes` 后加上 `--preset_spk_num 2`。不填人数时自动判断。剪辑前先核对 `total.srt` 中的编号。指定人数会帮助聚类，但如果两人的发言被合成了一句话，这句话仍可能只有一个标签。
+
 如果首次识别没有说话人标签，请加上 `--sd_switch yes` 重新运行第一阶段。使用默认值 `no` 再次识别时，旧的说话人时间段会被清除。建议每份录音使用独立的识别目录。
 
 如果沿用前面的文字剪辑示例，把 `--dest_text '你好'` 换成 `--dest_spk spk0`，其中 `spk0` 要换成这段录音识别结果里实际出现的编号。对音频和视频，同时填说话人和文字时，以说话人为准。如果识别结果没有说话人标注，FunClip 会停止，不会改按文字导出。此时可以只填文字，或先重新识别并生成说话人标注。留空不会导出整段录音。
