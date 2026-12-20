@@ -177,6 +177,8 @@ python funclip/videoclipper.py --stage 2 \
 
 这条**第二阶段视频剪辑**命令退出码为 0 时，应同时得到 `./output/res.mp4` 和 `./output/res.srt`。使用 `--output_file` 时请选择新文件名：已有的视频或同名字幕均不会被覆盖。未匹配到文字时，命令以非零状态退出，不生成这两个文件；请先从已保存的转写结果核对选词，再重试。
 
+剪辑中英混排的字幕时，如果 `AI模型` 对应 `AI`、`模`、`型` 三个时间段，选中后两段即可保留“模型”两个字，无需在英文和中文之间补空格。
+
 能选中一段视频，不等于这段一定有字幕：选词靠词的时间戳，字幕来自句子标注。把[三秒样片](docs/uncaptioned-range.mp4)和[配套字幕](docs/uncaptioned-range.srt)下载到同一目录，在播放器中开启字幕。画面依次是红、蓝、红，中间一秒音调更高。只有红色的两段显示字幕；蓝色段虽然没有字幕，画面和声音仍会保留。
 
 想自己剪一次？按[不下载模型，把三秒视频的中间一秒剪出来](docs/first-offline-clip_zh.md)用本地样片导出蓝色的一秒，检查 MP4 和配套 SRT。无需先做语音识别。
@@ -191,7 +193,16 @@ python funclip/videoclipper.py --stage 2 --lang zh --file talk.wav --output_dir 
 
 剪音频时，`--start_ost 250` 会从每个匹配片段的开头裁掉 250 毫秒。如果切点落在一个词中间，这个词的字幕从保留片段的起点开始，不会提前出现在上一段。
 
-要按说话人剪辑，把 `--dest_text '你好'` 换成 `--dest_spk spk0`，其中 `spk0` 要换成这段录音识别结果里实际出现的编号。对音频和视频，同时填说话人和文字时，以说话人为准。如果识别结果没有说话人标注，FunClip 会停止，不会改按文字导出。此时可以只填文字，或先重新识别并生成说话人标注。留空不会导出整段录音。
+**按说话人剪辑（当前源码）**。第一阶段开启说话人区分，然后打开 `talk-state/total.srt`，查看字幕正文中的编号，例如 `spk0`。编号只在本次录音中有效。两个阶段要使用同一份文件和同一个识别目录。
+
+```sh
+python funclip/videoclipper.py --stage 1 --file talk.wav --output_dir ./talk-state --sd_switch yes
+python funclip/videoclipper.py --stage 2 --file talk.wav --output_dir ./talk-state --dest_spk spk0 --output_file ./talk-state/speaker.wav
+```
+
+如果首次识别没有说话人标签，请加上 `--sd_switch yes` 重新运行第一阶段。使用默认值 `no` 再次识别时，旧的说话人时间段会被清除。建议每份录音使用独立的识别目录。
+
+如果沿用前面的文字剪辑示例，把 `--dest_text '你好'` 换成 `--dest_spk spk0`，其中 `spk0` 要换成这段录音识别结果里实际出现的编号。对音频和视频，同时填说话人和文字时，以说话人为准。如果识别结果没有说话人标注，FunClip 会停止，不会改按文字导出。此时可以只填文字，或先重新识别并生成说话人标注。留空不会导出整段录音。
 
 ### C.通过创空间与Space体验FunClip
 

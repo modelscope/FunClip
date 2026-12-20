@@ -185,7 +185,7 @@ class VideoClipper():
             data = librosa.resample(data, orig_sr=sr, target_sr=16000)
             sr = 16000
         state['audio_input'] = (sr, data)
-        if sd_switch == 'Yes':
+        if str(sd_switch).lower() == 'yes':
             rec_result = self.funasr_model.generate(data, 
                                                     return_spk_res=True,
                                                     return_raw_text=True, 
@@ -211,6 +211,7 @@ class VideoClipper():
                                                     cache={})
             res_text, raw_text, timestamp, sentence_info = _normalize_recognition_result(rec_result[0])
             res_srt = generate_srt(sentence_info)
+            state.pop('sd_sentences', None)
         state['recog_res_raw'] = raw_text
         state['timestamp'] = timestamp
         state['sentences'] = sentence_info
@@ -399,7 +400,7 @@ def get_parser():
         type=str,
         choices=("no", "yes"),
         default="no",
-        help="Turn on the speaker diarization or not",
+        help="Use yes in stage 1 to request speaker labels for --dest_spk",
     )
     parser.add_argument(
         "--output_dir",

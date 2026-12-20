@@ -35,8 +35,11 @@ def test_state_round_trip_with_non_utf8_locale_encoding():
     env.update(PYTHONUTF8="0", PYTHONCOERCECLOCALE="0", LC_ALL="C", PYTHONPATH=str(ROOT))
     if sys.platform == "win32":
         env.pop("LC_ALL")
+    # Under an ASCII locale Linux can reject non-ASCII argv before -c runs.
+    # Escape the source literals only. The child still writes Chinese text.
+    command = CHILD.encode("ascii", "backslashreplace").decode("ascii")
     result = subprocess.run(
-        [sys.executable, "-X", "utf8=0", "-c", CHILD],
+        [sys.executable, "-X", "utf8=0", "-c", command],
         cwd=ROOT, env=env, capture_output=True, text=True, encoding="utf-8",
     )
     assert result.returncode == 0, result.stderr

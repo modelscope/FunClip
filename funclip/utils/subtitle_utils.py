@@ -55,27 +55,28 @@ class Text2SRT():
                 else:
                     res += " " + word
             return res.lstrip().rstrip("、。，")
-    def srt(self, acc_ost=0.0):
+    def srt(self, acc_ost=0.0, *, prefix=''):
         offset_ms = _milliseconds(acc_ost)
         return "{} --> {}\n{}\n".format(
             time_convert(Decimal(str(self.start_sec)) + offset_ms),
             time_convert(Decimal(str(self.end_sec)) + offset_ms),
-            self.text())
+            prefix + self.text())
     def time(self, acc_ost=0.0):
         return (self.start_sec/1000+acc_ost, self.end_sec/1000+acc_ost)
 
 
 def generate_srt(sentence_list):
-    srt_total = ''
-    for i, sent in enumerate(sentence_list):
+    cues = []
+    for sent in sentence_list:
         if not sent.get('timestamp'):
             continue
+        # Players expect a numeric index and may discard labels on that line.
+        speaker = sent.get('spk')
+        prefix = "spk{}: ".format(speaker) if speaker is not None else ""
         t2s = Text2SRT(sent['text'], sent['timestamp'])
-        if 'spk' in sent:
-            srt_total += "{}  spk{}\n{}".format(i + 1, sent['spk'], t2s.srt())
-        else:
-            srt_total += "{}\n{}\n".format(i + 1, t2s.srt())
-    return srt_total
+        cues.append("{}\n{}\n".format(len(cues) + 1, t2s.srt(prefix=prefix)))
+    return "".join(cues)
+
 
 def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0):
     start, end = int(_milliseconds(start)), int(_milliseconds(end))
