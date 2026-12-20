@@ -37,6 +37,23 @@ def clip(source, state, text, *args):
     )
 
 
+def test_punctuation_keeps_its_timestamp_when_selecting_audio(tmp_path):
+    source = tmp_path / "punctuation.wav"
+    samples = np.repeat(np.array([2048, -4096, 8192], dtype=np.int16), 1600)
+    sf.write(source, samples, 16000, subtype="PCM_16")
+    (tmp_path / "recog_res_raw").write_text("我 ， 你", encoding="utf-8")
+    (tmp_path / "timestamp").write_text("[[0, 100], [100, 200], [200, 300]]")
+    sentences = [{"text": "我，你", "timestamp": [[0, 100], [100, 200], [200, 300]]}]
+    (tmp_path / "sentences").write_text(repr(sentences), encoding="utf-8")
+
+    result = clip(source, tmp_path, "你")
+    assert result.returncode == 0, result.stderr
+    exported, rate = sf.read(tmp_path / "result.wav", dtype="int16")
+    assert rate == 16000
+    np.testing.assert_array_equal(exported, samples[3200:])
+    assert (tmp_path / "result.srt").read_text(encoding="utf-8").splitlines()[-1] == "你"
+
+
 def test_selected_audio_and_subtitle(recording):
     source, state, samples = recording
     result = clip(source, state, "later")

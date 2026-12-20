@@ -5,6 +5,8 @@
 import re
 from decimal import Decimal
 
+from .trans_utils import timestamp_fields
+
 
 def _milliseconds(seconds):
     # Multiplying a float first can turn 1.001 s into 1000.9999999999999 ms.
@@ -85,7 +87,12 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
     subs = []
     for _, sent in enumerate(sentence_list):
         if isinstance(sent['text'], str):
-            sent['text'] = str2list(sent['text'])
+            tokens = str2list(sent['text'])
+            count = len(sent['timestamp'])
+            if len(tokens) != count:
+                # Keep the same timestamp slots as the audio selection.
+                tokens = timestamp_fields(sent['text'], count) or tokens
+            sent = dict(sent, text=tokens)
         if sent['timestamp'][-1][1] <= start:
             # print("CASE0")
             continue

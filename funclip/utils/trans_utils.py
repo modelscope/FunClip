@@ -26,34 +26,74 @@ def pre_proc(text):
                 res += text[i]+' '
         else:
             res += text[i]
-    if res[-1] == ' ':
+    if res.endswith(' '):
         res = res[:-1]
     return res
 
+
+def timestamp_fields(text, count):
+    """Recover original timed fields, including any punctuation slots."""
+    fields = text.split()
+    if len(fields) == count:
+        return fields
+    # Some character-level transcripts time punctuation without adding spaces.
+    punct = re.escape("".join(PUNC_LIST))
+    parts = re.findall(rf"[\u4e00-\u9fff{punct}]|[^\s\u4e00-\u9fff{punct}]+", text)
+    if len(parts) == count:
+        return parts
+    return []
+
+
+def _matching_tokens(text):
+    return pre_proc(text).translate(ASCII_LOWER_TABLE).split()
+
+
+def _timestamp_layouts(raw_text, tokens, count):
+    """Map each searchable token back to its original timestamp index."""
+    if len(tokens) == count:
+        yield range(count)
+
+    # A whole word (北京) may have one timestamp, and a comma may have
+    # its own timestamp even though it contributes no searchable tokens.
+    fields = timestamp_fields(raw_text, count)
+    indexed = [(token, i) for i, field in enumerate(fields) for token in _matching_tokens(field)]
+    if [token for token, _ in indexed] == tokens:
+        yield [i for _, i in indexed]
+
+
+def _whole_span(layout, start, end):
+    first, last = layout[start], layout[end - 1]
+    if start and layout[start - 1] == first:
+        return None
+    if end < len(layout) and layout[end] == last:
+        return None
+    return first, last
+
+
 def proc(raw_text, timestamp, dest_text, lang='zh'):
-    # simple matching
-    ld = len(dest_text.split())
-    normalized_raw_text = raw_text.translate(ASCII_LOWER_TABLE)
-    normalized_dest_text = dest_text.translate(ASCII_LOWER_TABLE)
-    if not normalized_dest_text or not timestamp:
+    query = _matching_tokens(dest_text)
+    if not query or not timestamp:
         return []
-    mi, ts = [], []
-    offset = 0
-    while True:
-        fi = normalized_raw_text.find(
-            normalized_dest_text, offset, len(normalized_raw_text)
-        )
-        ti = raw_text[:fi].count(' ')
-        if fi == -1:
-            break
-        offset = fi + len(normalized_dest_text)
-        end_index = ti + ld - 1
-        if ti >= len(timestamp) or end_index >= len(timestamp):
-            continue
-        mi.append(fi)
-        ts.append([timestamp[ti][0]*16, timestamp[end_index][1]*16])
-    return ts
-            
+    tokens = _matching_tokens(raw_text)
+    layouts = list(_timestamp_layouts(raw_text, tokens, len(timestamp)))
+    if not layouts:
+        return []
+
+    matches = []
+    start = 0
+    while start <= len(tokens) - len(query):
+        end = start + len(query)
+        if tokens[start] == query[0] and tokens[start:end] == query:
+            # If more than one layout fits, both boundaries must agree.
+            spans = {_whole_span(layout, start, end) for layout in layouts}
+            if len(spans) == 1 and None not in spans:
+                first, last = spans.pop()
+                matches.append([timestamp[first][0] * 16, timestamp[last][1] * 16])
+                start = end  # Never append overlapping source audio twice.
+                continue
+        start += 1
+    return matches
+
 
 def proc_spk(dest_spk, sd_sentences):
     ts = []

@@ -25,6 +25,7 @@ runs:
         tests/test_cli_audio_clip.py tests/test_cli_video_clip.py tests/test_video_recognition_audio.py
         tests/test_audio_normalization.py tests/test_audio_clip_subtitle_timeline.py tests/test_subtitle_boundaries.py
         tests/test_cli_sd_switch.py tests/test_recognition_result_compat.py tests/test_duplicate_text_matching.py
+        tests/test_trans_utils_matching.py
         tests/test_pcm_to_float.py tests/test_state_files_encoding.py
     - name: Test the CLI from both built archives
       id: archives

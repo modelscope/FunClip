@@ -74,3 +74,15 @@ def test_missing_timestamp_and_null_speaker_do_not_add_a_gap_or_label():
 def test_speaker_label_preserves_tokenized_caption_text():
     sentence = {"text": ["AI", "模", "型"], "timestamp": [[0, 500], [500, 750], [750, 1000]], "spk": "S01"}
     assert generate_srt([sentence]).splitlines()[2] == "spkS01: AI模型"
+
+
+def test_timed_punctuation_keeps_the_following_character_in_sync():
+    sentences = [{"text": "我，你", "timestamp": [[0, 100], [100, 200], [200, 300]]}]
+    _, subs, _ = generate_srt_clip(sentences, 0.2, 0.3)
+    assert subs == [((0.0, 0.1), "你")]
+
+
+def test_whole_word_timestamps_keep_mixed_caption_boundaries():
+    sentences = [{"text": "北京 上海 OK", "timestamp": [[0, 100], [100, 200], [200, 300]]}]
+    _, subs, _ = generate_srt_clip(sentences, 0.1, 0.3)
+    assert subs == [((0.0, 0.2), "上海 OK")]
