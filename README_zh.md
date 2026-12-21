@@ -5,6 +5,10 @@
 **<p align="center"> ⚡ 开源、精准、方便的视频切片工具 </p>**
 **<p align="center"> 🧠 通过FunClip探索基于大语言模型的视频剪辑 </p>**
 
+[**在线剪一段 9 秒的普通话视频**](https://huggingface.co/spaces/FunAudioLLM/FunClip)，无需安装或上传自己的素材。
+
+点击 **Load the 9-second sample** 加载样片，再点击 **Transcribe Speech** 转写。在 **2. Clip** 中勾选第一句“这并不是告别”和最后一句“也是新篇章的开始”，点击 **Generate Clip**。播放成片，画面应从 **01** 直接切到 **03**。也可以[下载样片](https://huggingface.co/spaces/FunAudioLLM/FunClip/resolve/main/chapters.mp4)在本地试剪。
+
 <p align="center"> <img src="docs/images/interface.jpg" width=444/></p>
 
 <p align="center" class="trendshift">
