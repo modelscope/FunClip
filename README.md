@@ -5,6 +5,10 @@
 **<p align="center"> ⚡ Open-source, accurate and easy-to-use video clipping tool </p>**
 **<p align="center"> 🧠 Explore LLM based video clipping with FunClip </p>**
 
+[**Try a 9-second Mandarin video**](https://huggingface.co/spaces/FunAudioLLM/FunClip) · No installation or personal upload needed.
+
+Select **Load the 9-second sample** → **Transcribe Speech**. Open **2. Clip**, check the first and last lines, then select **Generate Clip**. The result should jump from card **01** to **03**. [Download the sample](https://huggingface.co/spaces/FunAudioLLM/FunClip/resolve/main/chapters.mp4) to try the same recording locally.
+
 <p align="center"> <img src="docs/images/interface.jpg" width=444/></p>
 
 <p align="center" class="trendshift">
