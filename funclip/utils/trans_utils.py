@@ -31,14 +31,56 @@ def pre_proc(text):
     return res
 
 
+def _timed_fields(text):
+    # Some character-level transcripts time punctuation without adding spaces.
+    punct = re.escape("".join(PUNC_LIST))
+    return re.findall(rf"[\u4e00-\u9fff{punct}]|[^\s\u4e00-\u9fff{punct}]+", text)
+
+
+def align_digit_timestamps(text, words, timestamps):
+    """Match written numbers to separately timed digits without guessing boundaries."""
+    if (not isinstance(words, list) or not isinstance(timestamps, list)
+            or len(words) != len(timestamps) or not re.search(r"[0-9]{2}", text)):
+        return timestamps
+
+    fields = _timed_fields(text)
+    if len(fields) >= len(words):
+        return timestamps
+    # Punctuation inside a number (1.25) has no independent search boundary.
+    if [t for f in fields for t in _matching_tokens(f)] != _matching_tokens(text):
+        return timestamps
+    previous = 0
+    for pair in timestamps:
+        if (not isinstance(pair, (list, tuple)) or len(pair) != 2
+                or any(type(t) is not int for t in pair)
+                or not previous <= pair[0] < pair[1]):
+            return timestamps
+        previous = pair[1]
+
+    merged = []
+    index = 0
+    for field in fields:
+        if index >= len(words) or not isinstance(words[index], str):
+            return timestamps
+        if words[index] == field:
+            merged.append(timestamps[index])
+            index += 1
+            continue
+        # Only collapse a complete run, e.g. ["5", "0"] for "50".
+        end = index + len(field)
+        if not re.fullmatch(r"[0-9]+", field) or words[index:end] != list(field):
+            return timestamps
+        merged.append([timestamps[index][0], timestamps[end - 1][1]])
+        index = end
+    return merged if index == len(words) else timestamps
+
+
 def timestamp_fields(text, count):
     """Recover original timed fields, including any punctuation slots."""
     fields = text.split()
     if len(fields) == count:
         return fields
-    # Some character-level transcripts time punctuation without adding spaces.
-    punct = re.escape("".join(PUNC_LIST))
-    parts = re.findall(rf"[\u4e00-\u9fff{punct}]|[^\s\u4e00-\u9fff{punct}]+", text)
+    parts = _timed_fields(text)
     if len(parts) == count:
         return parts
     return []

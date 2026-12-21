@@ -61,6 +61,59 @@ class TestRecognitionResultCompat(unittest.TestCase):
         )
         self.assertIn("测试文本", srt)
 
+    def test_separately_timed_digits_do_not_shift_later_words(self):
+        from utils.trans_utils import proc
+        from utils.subtitle_utils import generate_srt_clip
+
+        times = [[i * 100, i * 100 + 60] for i in range(6)]
+        result = {
+            "text": "<|en|><|withitn|>Buy 50 gold coins.",
+            "words": ["Buy", "5", "0", "gold", "coins", "."],
+            "timestamp": times,
+        }
+        _, _, state = self._recognize(result)
+        self.assertEqual(state["timestamp"], [times[0], [100, 260], *times[3:]])
+        self.assertEqual(len(result["timestamp"]), 6)
+        for query, expected in [("buy", [[0, 960]]), ("50 gold", [[1600, 5760]]),
+                                ("coins", [[6400, 7360]]), ("5", [])]:
+            self.assertEqual(proc(state["recog_res_raw"], state["timestamp"], query), expected)
+        srt, _, _ = generate_srt_clip(state["sentences"], 0.1, 0.36)
+        self.assertIn("00:00:00,000 --> 00:00:00,260\n50 gold", srt)
+
+    def test_digit_alignment_preserves_timed_speaker_sentences(self):
+        times = [[i * 100, i * 100 + 60] for i in range(6)]
+        sentences = [
+            {"text": "共50元", "timestamp": times[:4], "spk": 0},
+            {"text": "好。", "timestamp": times[4:], "spk": 1},
+        ]
+        _, srt, state = self._recognize({
+            "text": "共50元好。", "words": list("共50元好。"),
+            "timestamp": times, "sentence_info": sentences,
+        }, sd_switch="yes")
+        self.assertEqual(state["timestamp"], [times[0], [100, 260], *times[3:]])
+        self.assertEqual(state["sd_sentences"][0]["timestamp"], [times[0], [100, 260], times[3]])
+        self.assertEqual(state["sd_sentences"][1], sentences[1])
+        self.assertIn("spk0: 共50元", srt)
+        self.assertEqual(len(sentences[0]["timestamp"]), 4)
+
+    def test_digit_alignment_requires_verbatim_fields_and_valid_times(self):
+        times = [[0, 60], [80, 150], [200, 260]]
+        for text, words, stamps in [
+            ("1.25", ["1", ".", "2", "5"], [[0, 60], [80, 140], [150, 200], [210, 260]]),
+            ("5 0 gold", ["5", "0", "gold"], times),
+            ("50 gold", ["5", "1", "gold"], times),
+            ("50 gold", ["5", "0", "silver"], times),
+            ("50 gold", ["5", "0"], times),
+            ("50 gold", None, times),
+            ("50 gold", ["5", "0", "gold"], [[0, 90], *times[1:]]),
+            ("50 gold", ["5", "0", "gold"], [*times[:2], [130, 260]]),
+            ("50 gold", ["5", "0", "gold"], [[0, 50], [60], [130, 260]]),
+            ("50 gold", ["50", "gold"], times[:2]),
+        ]:
+            with self.subTest(text=text, words=words, stamps=stamps):
+                _, _, state = self._recognize({"text": text, "words": words, "timestamp": stamps})
+                self.assertEqual(state["timestamp"], stamps)
+
     def test_sensevoice_rich_tags_are_removed_from_text_and_srt(self):
         text, srt, state = self._recognize(
             {

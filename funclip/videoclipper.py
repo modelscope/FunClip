@@ -25,6 +25,7 @@ except ImportError:
     from subtitle_renderer import make_text_clip
 from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list, time_convert
 from utils.argparse_tools import ArgumentParser, get_commandline_args
+from utils.trans_utils import align_digit_timestamps
 from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
 
 
@@ -111,10 +112,24 @@ def _normalize_recognition_result(result):
         raw_text = text
     timestamp = result.get("timestamp") or result.get("timestamps") or []
 
+    # SenseVoice may return one timestamp per digit in a written number.
+    # Use the same word boundaries for text selection and subtitle slicing.
+    words = result.get("words")
+    original = timestamp
+    timestamp = align_digit_timestamps(raw_text, words, original)
     sentence_info = []
+    offset = 0
     for sent in result.get("sentence_info") or []:
-        if _is_valid_timestamp(sent.get("timestamp")):
+        times = sent.get("timestamp")
+        if _is_valid_timestamp(times):
+            end = offset + len(times)
+            if timestamp is not original and original[offset:end] == times:
+                aligned = align_digit_timestamps(
+                    _clean_recognition_text(sent.get("text")), words[offset:end], times
+                )
+                sent = dict(sent, timestamp=aligned)
             sentence_info.extend(_split_long_sentence(sent))
+            offset = end
 
     if not sentence_info and text and _is_valid_timestamp(timestamp):
         sentence_info = _split_long_sentence({"text": text, "timestamp": timestamp})
