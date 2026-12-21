@@ -15,6 +15,29 @@ def _mock_completion(content="ok"):
 
 
 class TestOpenAICompatibleRouting(unittest.TestCase):
+
+    def test_blank_provider_key_uses_only_the_selected_providers_environment(self):
+        for model, variable in (
+            ("atlascloud/sample", "ATLASCLOUD_API_KEY"),
+            ("minimax/sample", "MINIMAX_API_KEY"),
+            ("orcarouter/sample", "ORCAROUTER_API_KEY"),
+            ("cheaperinference/sample", "CHEAPER_INFERENCE_API_KEY"),
+            ("openrouter/sample", "OPENROUTER_API_KEY"),
+        ):
+            with self.subTest(model=model), patch("funclip.llm.openai_api.OpenAI") as client:
+                client.return_value.chat.completions.create.return_value = _mock_completion()
+                with patch.dict(os.environ, {"OPENAI_API_KEY": "unrelated"}, clear=True):
+                    with self.assertRaisesRegex(ValueError, variable):
+                        openai_call("   ", model, "sample")
+                    client.assert_not_called()
+
+                    os.environ[variable] = " provider-key "
+                    openai_call("   ", model, "sample")
+                    self.assertEqual(client.call_args.kwargs["api_key"], "provider-key")
+
+                    openai_call(" explicit-key ", model, "sample")
+                    self.assertEqual(client.call_args.kwargs["api_key"], "explicit-key")
+
     def test_atlascloud_prefix_uses_atlas_base_url(self):
         client = MagicMock()
         client.chat.completions.create.return_value = _mock_completion("clip plan")
