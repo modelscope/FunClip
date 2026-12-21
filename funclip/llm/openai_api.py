@@ -126,8 +126,8 @@ def openai_call(apikey,
     # The SDK can otherwise inherit OPENAI_API_KEY for a different provider.
     if base_url == MOONSHOT_API_BASE and not (apikey or "").strip():
         raise ValueError("Enter a Moonshot API key for this model.")
-    if not apikey and api_key_env:
-        apikey = os.environ.get(api_key_env, "").strip()
+    if api_key_env:
+        apikey = (apikey or "").strip() or os.environ.get(api_key_env, "").strip()
         if not apikey:
             raise ValueError(
                 f"Missing API key: pass apikey or set {api_key_env}"
