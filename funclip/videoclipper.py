@@ -271,7 +271,7 @@ class VideoClipper():
                 start, end = _ts
                 start = min(max(0, start+start_ost*16), len(data))
                 end = min(max(0, end+end_ost*16), len(data))
-                start_end_info += ", from {} to {}".format(start, end)
+                start_end_info += ", from {} to {}".format(start/16000, end/16000)
                 res_audio = np.concatenate([res_audio, data[start:end]], -1)
                 srt_clip, _, srt_index = generate_srt_clip(sentences, start/16000.0, end/16000.0, begin_index=srt_index-1, time_acc_ost=acc_samples / 16000.0)
                 srt_parts.append(srt_clip)

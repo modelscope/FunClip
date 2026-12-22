@@ -60,6 +60,13 @@ class TestAudioClipSubtitleTimeline(unittest.TestCase):
         self.assertEqual(len(audio), 16000)
         self.assertEqual(CUE_TIMES.findall(subtitles), [("00:00:00,000", "00:00:01,000")])
 
+    def test_all_regions_report_source_seconds_after_offsets(self):
+        (_, audio), message, _ = self.clip(
+            None, -250, 500, timestamp_list=[[16000, 32000], [64000, 96000]]
+        )
+        self.assertEqual(len(audio), 64000)
+        self.assertIn("from 0.75 to 2.5, from 3.75 to 6.0", message)
+
     def clip_with(self, sentences, seconds, *args, **kwargs):
         state = {
             "audio_input": (16000, np.zeros(16000 * seconds)),
