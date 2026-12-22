@@ -67,6 +67,19 @@ class TestAudioClipSubtitleTimeline(unittest.TestCase):
         self.assertEqual(len(audio), 64000)
         self.assertIn("from 0.75 to 2.5, from 3.75 to 6.0", message)
 
+    def test_repeated_regions_keep_the_requested_order_and_cue_numbers(self):
+        samples = np.arange(96000, dtype=np.float64)
+        self.state["audio_input"] = (16000, samples)
+        (_, audio), _, subtitles = self.clip(
+            None, 0, 0, timestamp_list=[[64000, 80000], [16000, 32000], [64000, 80000]]
+        )
+
+        np.testing.assert_array_equal(
+            audio, np.r_[samples[64000:80000], samples[16000:32000], samples[64000:80000]]
+        )
+        self.assertEqual(re.findall(r"^\d+$", subtitles, re.MULTILINE), ["1", "2", "3"])
+        self.assertEqual(subtitles.splitlines()[-1], "world")
+
     def clip_with(self, sentences, seconds, *args, **kwargs):
         state = {
             "audio_input": (16000, np.zeros(16000 * seconds)),
