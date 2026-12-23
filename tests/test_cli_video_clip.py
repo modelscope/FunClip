@@ -8,6 +8,8 @@ from unittest.mock import patch
 
 from moviepy.editor import ColorClip, VideoFileClip, concatenate_videoclips
 
+from rotated_video import write_rotated_copy
+
 
 CLI = Path(__file__).resolve().parents[1] / "funclip" / "videoclipper.py"
 
@@ -105,6 +107,22 @@ class CLIClipTests(unittest.TestCase):
         with VideoFileClip(path) as rendered:
             for t, visible in [(0.6, False), (0.9, True), (2.1, False), (2.4, True)]:
                 self.assertEqual(rendered.get_frame(t)[42, 32, 1] > 180, visible, t)
+
+    def test_portrait_phone_video_is_not_squashed_to_landscape(self):
+        output = self.root / "portrait.mp4"
+        for rotation, size in [(90, [48, 64]), (-90, [48, 64]), (180, [64, 48])]:
+            with self.subTest(rotation=rotation):
+                output.unlink(missing_ok=True)
+                output.with_suffix(".srt").unlink(missing_ok=True)
+                phone = self.root / f"phone{rotation}.mp4"
+                write_rotated_copy(self.source, phone, rotation)
+                with patch.object(self, "source", phone):
+                    proc = self.clip(self.root / "state", ["red", "blue"], "blue",
+                                     "--lang", "en", "--output_file", output)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assert_export(output, output.with_suffix(".srt"), "blue")
+                with VideoFileClip(str(output)) as rendered:
+                    self.assertEqual(rendered.size, size)
 
     def test_offsets_clamp_to_source_and_empty_crop_publishes_nothing(self):
         output = self.root / "bounded.mp4"
