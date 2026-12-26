@@ -18,6 +18,7 @@ class TestOpenAICompatibleRouting(unittest.TestCase):
 
     def test_blank_provider_key_uses_only_the_selected_providers_environment(self):
         for model, variable in (
+            ("deepseek-chat", "DEEPSEEK_API_KEY"),
             ("atlascloud/sample", "ATLASCLOUD_API_KEY"),
             ("minimax/sample", "MINIMAX_API_KEY"),
             ("orcarouter/sample", "ORCAROUTER_API_KEY"),

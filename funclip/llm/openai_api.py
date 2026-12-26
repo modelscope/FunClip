@@ -36,10 +36,35 @@ OPENROUTER_DEFAULT_HEADERS = {
 }
 
 
+# These gateways accept bare IDs and provider/model IDs. Remove only the
+# first path component and resolve credentials for that destination alone.
+API_ROUTE_API_BASE = "https://global.api-route.com/v1"
+OPPER_API_BASE = "https://api.opper.ai/v3/compat"
+RUNCRATE_API_BASE = "https://api.runcrate.ai/v1"
+NODECODE_API_BASE = "https://api.nodecode.ai/v1"
+ATLARA_API_BASE = "https://api.atlara.ai/v1"
+_GATEWAYS = {
+    "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
+    "opper": ("OPPER", OPPER_API_BASE),
+    "runcrate": ("RUNCRATE", RUNCRATE_API_BASE),
+    "nodecode": ("NODECODE", NODECODE_API_BASE),
+    "atlara": ("ATLARA", ATLARA_API_BASE),
+}
+
+
 def _resolve_model_config(model):
     base_url = None
     api_key_env = None
     default_headers = None
+
+    prefix, sep, model_id = model.partition("/")
+    if sep and prefix in _GATEWAYS:
+        model_id = model_id.strip()
+        if not model_id:
+            raise ValueError(f"Model name is empty after stripping {prefix}/ prefix")
+        env, default_url = _GATEWAYS[prefix]
+        base_url = os.environ.get(f"{env}_API_BASE", "").strip() or default_url
+        return model_id, base_url, f"{env}_API_KEY", None
 
     if model.startswith(ATLASCLOUD_MODEL_PREFIX):
         model = model[len(ATLASCLOUD_MODEL_PREFIX):]
@@ -93,6 +118,7 @@ def _resolve_model_config(model):
         default_headers = dict(OPENROUTER_DEFAULT_HEADERS)
     elif model.startswith("deepseek"):
         base_url = "https://api.deepseek.com"
+        api_key_env = "DEEPSEEK_API_KEY"
     elif model.startswith("moonshot"):
         base_url = MOONSHOT_API_BASE
 

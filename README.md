@@ -155,6 +155,24 @@ FunClip can also route LLM-assisted clipping through [OpenRouter](https://openro
 
 Set `OPENROUTER_API_KEY` (and optionally `OPENROUTER_API_BASE`, which defaults to `https://openrouter.ai/api/v1`) instead of pasting the key into the UI if you prefer environment-based configuration. A key is available at https://openrouter.ai/keys.
 
+#### Other hosted text models
+
+Manual clipping works without a key. **LLM Inference** sends your prompts and transcript to the selected provider. Use non-sensitive subtitles for a first test. Check the provider’s terms, routing and fees before sending private material. Atlara may route requests to other users’ machines. Check its [routing and privacy settings](https://atlara.ai/privacy). For Nodecode, review the [provider’s retention policy](https://nodecode.ai/zero-data-retention).
+
+Select an example or type `prefix/model-id`. FunClip removes only the first prefix, so `runcrate/openai/gpt-oss-120b` sends `openai/gpt-oss-120b`. Enter the matching key in **APIKEY** or leave it blank to use the listed environment variable. Changing the model clears the key field. For the default DeepSeek model, you can also set `DEEPSEEK_API_KEY`. **AI Clip** needs a reply in the requested timestamp format.
+
+[View the model picker](docs/images/llm-presets.png) · [Runcrate usage limits and billing](https://www.runcrate.ai/inference/free)
+
+| Prefix | Default destination | Key | Optional base URL override |
+| --- | --- | --- | --- |
+| `api-route/` | `https://global.api-route.com/v1/chat/completions` | `API_ROUTE_API_KEY` | `API_ROUTE_API_BASE` |
+| `opper/` | `https://api.opper.ai/v3/compat/chat/completions` | `OPPER_API_KEY` | `OPPER_API_BASE` |
+| `runcrate/` | `https://api.runcrate.ai/v1/chat/completions` | `RUNCRATE_API_KEY` | `RUNCRATE_API_BASE` |
+| `nodecode/` | `https://api.nodecode.ai/v1/chat/completions` | `NODECODE_API_KEY` | `NODECODE_API_BASE` |
+| `atlara/` | `https://api.atlara.ai/v1/chat/completions` | `ATLARA_API_KEY` | `ATLARA_API_BASE` |
+
+For MiniMax, the picker starts with `minimax/MiniMax-M3.1-Flash` and `minimax/MiniMax-M4`. You can type a saved model ID with the `minimax/` prefix. Use `MINIMAX_API_KEY` and set `MINIMAX_API_BASE` to `https://api.minimaxi.com/v1` for a mainland China account. The default base is `https://api.minimax.io/v1`. Model access depends on your account.
+
 #### Content-aware clipping with TwelveLabs Pegasus (optional)
 
 Besides the transcript-based LLMs above, FunClip can optionally use [TwelveLabs](https://twelvelabs.io) Pegasus, a video understanding model that reasons over the actual video (visuals + audio) rather than only the ASR transcript. This helps pick highlight segments even when the transcript alone is ambiguous (e.g. action, scene changes, on-screen events). To use it, select the `pegasus1.5` model name, paste your TwelveLabs API key, upload a video, and click 'LLM Inference' — Pegasus returns segments in the same `N. [start-end] text` format, so the existing 'AI Clip' button works unchanged. It needs `pip install twelvelabs`, and a free API key is available at https://twelvelabs.io.

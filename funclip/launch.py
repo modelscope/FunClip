@@ -160,7 +160,11 @@ if __name__ == "__main__":
             )
         
     def llm_inference(system_content, user_content, srt_text, model, apikey, video_input=None):
-        SUPPORT_LLM_PREFIX = ['litellm', 'qwen', 'gpt', 'g4f', 'moonshot', 'deepseek', 'atlascloud', 'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus']
+        SUPPORT_LLM_PREFIX = [
+            'litellm', 'qwen', 'gpt', 'g4f', 'moonshot', 'deepseek', 'atlascloud',
+            'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus',
+            'api-route', 'opper', 'runcrate', 'nodecode', 'atlara',
+        ]
         if model.startswith('litellm/'):
             return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith('pegasus'):
@@ -172,7 +176,10 @@ if __name__ == "__main__":
             return call_twelvelabs_pegasus(apikey, video_input, model=model, prompt=system_content)
         if model.startswith('qwen'):
             return call_qwen_model(apikey, model, user_content+'\n'+srt_text, system_content)
-        if model.startswith('gpt') or model.startswith('moonshot') or model.startswith('deepseek') or model.startswith('atlascloud/') or model.startswith('minimax/') or model.startswith('orcarouter/') or model.startswith('cheaperinference/') or model.startswith('openrouter/'):
+        if model.startswith(('gpt', 'moonshot', 'deepseek')) or model.startswith((
+            'atlascloud/', 'minimax/', 'orcarouter/', 'cheaperinference/', 'openrouter/',
+            'api-route/', 'opper/', 'runcrate/', 'nodecode/', 'atlara/',
+        )):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
             model = "-".join(model.split('-')[1:])
@@ -272,9 +279,9 @@ if __name__ == "__main__":
                                              "litellm/anthropic/claude-sonnet-4-6",
                                              "atlascloud/qwen/qwen3.5-flash",
                                              "atlascloud/deepseek-ai/deepseek-v4-pro",
+                                             "minimax/MiniMax-M3.1-Flash",
+                                             "minimax/MiniMax-M4",
                                              "minimax/MiniMax-M3",
-                                             "minimax/MiniMax-M2.7",
-                                             "minimax/MiniMax-M2.7-highspeed",
                                              "orcarouter/auto",
                                              "orcarouter/fusion",
                                              "orcarouter/fusion-flash",
@@ -287,11 +294,29 @@ if __name__ == "__main__":
                                              "openrouter/anthropic/claude-sonnet-5",
                                              "openrouter/google/gemini-3.5-flash",
                                              "openrouter/deepseek/deepseek-chat",
+                                             "api-route/gpt-6.1-sol",
+                                             "opper/claude-sonnet-4-6",
+                                             "opper/gpt-5.5",
+                                             "opper/gpt-5.4-mini",
+                                             "opper/deepseek-v4-pro",
+                                             "runcrate/deepseek-ai/DeepSeek-V4.1-Flash",
+                                             "runcrate/openai/gpt-oss-120b",
+                                             "nodecode/nodecode-cyber-v1",
+                                             "atlara/DeepSeek-V4.1-Flash",
+                                             "atlara/GLM-5.3",
+                                             "atlara/qwen/qwen3.8-27b",
+                                             "atlara/claude-haiku-5.5",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",
+                                    info="托管服务会收到字幕和提示词。切换模型会清空密钥。"
+                                         " Hosted text models receive prompts and subtitles. Changing models clears the key.",
                                     allow_custom_value=True)
                                 apikey_input = gr.Textbox(label="APIKEY", type="password")
+                                # Clear locally before a different model can use the previous key.
+                                llm_model.change(
+                                    fn=None, inputs=None, outputs=apikey_input, js="() => ''", queue=False
+                                )
                             llm_button =  gr.Button("LLM推理 | LLM Inference（首先进行识别，非g4f需配置对应apikey）", variant="primary")
                         llm_result = gr.Textbox(label="LLM Clipper Result")
                         with gr.Row():
