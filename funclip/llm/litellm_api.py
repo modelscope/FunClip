@@ -6,11 +6,14 @@ def _import_litellm():
     try:
         import litellm
         return litellm
-    except ImportError:
-        raise ImportError(
-            "litellm is required for the litellm provider. "
-            "Install it with: pip install 'litellm>=1.83.0'"
-        )
+    except ModuleNotFoundError as error:
+        if error.name != "litellm":
+            raise
+        raise ModuleNotFoundError(
+            "This provider requires LiteLLM. From the FunClip repository root, run "
+            'python -m pip install -c requirements.txt "litellm>=1.83.0"',
+            name=error.name,
+        ) from error
 
 
 def litellm_call(apikey,
