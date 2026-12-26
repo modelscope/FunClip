@@ -208,22 +208,24 @@ def convert_pcm_to_float(data):
     return (data.astype(np.float64) / max_int_value)
 
 def convert_time_to_millis(time_str):
-    # 格式: [小时:分钟:秒,毫秒]
-    hours, minutes, seconds, milliseconds = map(int, re.split('[:,]', time_str))
-    return (hours * 3600 + minutes * 60 + seconds) * 1000 + milliseconds
+    clock, _, millis = time_str.partition(",")
+    hours, minutes, seconds = map(int, clock.split(":"))
+    return (hours * 3600 + minutes * 60 + seconds) * 1000 + int(millis or 0)
+
+
+# Some clip plans omit the comma and milliseconds at whole-second boundaries.
+_CLIP_TIME = r"[0-9]{2}:[0-5][0-9]:[0-5][0-9](?:,[0-9]{2,3})?"
+_CLIP_RANGE = re.compile(rf"\[({_CLIP_TIME})\s*-\s*({_CLIP_TIME})\]")
+
 
 def extract_timestamps(input_text):
-    # 使用正则表达式查找所有时间戳
-    timestamps = re.findall(r'\[(\d{2}:\d{2}:\d{2},\d{2,3})\s*-\s*(\d{2}:\d{2}:\d{2},\d{2,3})\]', input_text)
-    times_list = []
-    print(timestamps)
-    # 循环遍历找到的所有时间戳，并转换为毫秒
-    for start_time, end_time in timestamps:
-        start_millis = convert_time_to_millis(start_time)
-        end_millis = convert_time_to_millis(end_time)
-        times_list.append([start_millis, end_millis])
-    
-    return times_list
+    """Read bracketed, positive-duration clip ranges in the requested order."""
+    ranges = []
+    for start, end in _CLIP_RANGE.findall(input_text):
+        first, last = convert_time_to_millis(start), convert_time_to_millis(end)
+        if last > first:
+            ranges.append([first, last])
+    return ranges
 
 
 if __name__ == '__main__':
