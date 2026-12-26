@@ -196,7 +196,8 @@ if __name__ == "__main__":
         if audio_state is not None:
             return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
     
-    def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
+    def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state,
+                      audio_state, output_dir, font_size=32, font_color="white"):
         timestamp_list = extract_timestamps(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):
@@ -206,7 +207,8 @@ if __name__ == "__main__":
         if video_state is not None:
             clip_video_file, message, clip_srt = audio_clipper.video_clip(
                 dest_text, start_ost, end_ost, video_state, 
-                dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list, add_sub=True)
+                dest_spk=video_spk_input, output_dir=output_dir, timestamp_list=timestamp_list,
+                add_sub=True, font_size=font_size, font_color=font_color)
             return clip_video_file, None, message, clip_srt
         if audio_state is not None:
             return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
@@ -371,6 +373,8 @@ if __name__ == "__main__":
                                    video_state, 
                                    audio_state, 
                                    output_dir,
+                                   font_size,
+                                   font_color,
                                    ],
                            outputs=[video_output, audio_output, clip_message, srt_clipped])
     
