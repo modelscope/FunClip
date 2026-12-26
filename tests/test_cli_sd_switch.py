@@ -114,6 +114,7 @@ def test_stage_one_passes_only_explicit_speaker_count(tmp_path, monkeypatch, lan
         args.extend(["--preset_spk_num", str(count)])
     main(args)
     assert "spk_model" in options
+    assert options["disable_update"] is True
     if count is None:
         assert "preset_spk_num" not in options
     else:

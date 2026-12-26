@@ -92,6 +92,7 @@ class TestModelSelection(unittest.TestCase):
                 "vad_model": "fsmn-vad",
                 "vad_kwargs": {"max_single_segment_time": 30000},
                 "spk_model": "cam++",
+                "disable_update": True,
                 "hub": "hf",
             },
         )
@@ -108,6 +109,7 @@ class TestModelSelection(unittest.TestCase):
                 "vad_model": "fsmn-vad",
                 "vad_kwargs": {"max_single_segment_time": 30000},
                 "spk_model": "cam++",
+                "disable_update": True,
             },
         )
 
@@ -123,6 +125,7 @@ class TestModelSelection(unittest.TestCase):
                     "paraformer", language, auto_model_cls=RecordingAutoModel
                 )
                 self.assertEqual(model.kwargs["model"], expected_model)
+                self.assertIs(model.kwargs["disable_update"], True)
                 self.assertEqual(
                     model.kwargs["vad_model"],
                     "damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
