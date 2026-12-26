@@ -1,0 +1,57 @@
+name: Desktop startup
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - requirements.txt
+      - scripts/check_local_startup.py
+      - .github/workflows/desktop-startup.yml
+  push:
+    branches: [main]
+    paths:
+      - funclip/launch.py
+      - funclip/launch_config.py
+      - funclip/model_selection.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-startup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-upload:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PIP_NO_CACHE_DIR: "1"
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Install and check FunClip in a fresh environment
+        shell: bash
+        run: |
+          python -m venv .venv
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            python_exe=.venv/Scripts/python.exe
+            "$python_exe" -m pip install --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          else
+            python_exe=.venv/bin/python
+            "$python_exe" -m pip install torch torchaudio
+          fi
+          "$python_exe" -m pip install -r requirements.txt
+          "$python_exe" -m pip check
+          "$python_exe" -c 'import torch, torchaudio; print(torch.__version__, torchaudio.__version__)'
+          "$python_exe" scripts/check_local_startup.py
