@@ -8,6 +8,40 @@ from decimal import Decimal
 from .trans_utils import PUNC_LIST, timestamp_fields
 
 
+def select_srt_cues(data, selection):
+    """Return whole (start_ms, end_ms, text) cues in the requested ID order."""
+    def timestamp(value):
+        h, m, s, ms = map(int, re.split("[:,]", value))
+        return ((h * 60 + m) * 60 + s) * 1000 + ms
+
+    if not re.fullmatch(r"[0-9]+(?:[ \t]*,[ \t]*[0-9]+)*", selection.strip()):
+        raise ValueError("--keep_cues expects comma-separated SRT numbers such as 1,3")
+    stamp = r"([0-9]{2,6}:[0-5][0-9]:[0-5][0-9],[0-9]{3})"
+    timing = re.compile(stamp + r"[ \t]+-->[ \t]+" + stamp)
+    cues = {}
+    normalized = data.replace("\r\n", "\n").replace("\r", "\n").strip()
+    for block in re.split(r"\n[ \t]*\n", normalized):
+        lines = block.strip().split("\n")
+        if len(lines) < 3 or not re.fullmatch(r"[0-9]+", lines[0].strip()):
+            raise ValueError("Expected numbered SRT cues separated by blank lines")
+        number = int(lines[0])
+        if number < 1 or number in cues:
+            raise ValueError(f"Invalid or duplicate SRT cue number {number}")
+        match = timing.fullmatch(lines[1].strip())
+        if not match or any(timing.fullmatch(line.strip()) for line in lines[2:]):
+            raise ValueError(f"Invalid SRT timing or missing blank line at cue {number}")
+        start, end = map(timestamp, match.groups())
+        if end <= start:
+            raise ValueError(f"SRT cue {number} must end after it starts")
+        cues[number] = (start, end, "\n".join(lines[2:]))
+    result = []
+    for number in map(int, selection.split(",")):
+        if number not in cues:
+            raise ValueError(f"SRT cue {number} was not found")
+        result.append(cues[number])
+    return result
+
+
 def _milliseconds(seconds):
     # Multiplying a float first can turn 1.001 s into 1000.9999999999999 ms.
     return Decimal(str(seconds)) * 1000

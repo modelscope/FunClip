@@ -123,3 +123,30 @@ def test_clipping_away_the_words_leaves_no_punctuation_only_overlay():
         {"text": ["!", "OK"], "timestamp": [[200, 300], [300, 400]]},
     ]
     assert generate_srt_clip(sentences, 0.1, 0.3) == ("", [], 1)
+
+
+def test_srt_selection_uses_ids_and_keeps_the_whole_caption():
+    from funclip.utils.subtitle_utils import select_srt_cues
+
+    data = ("1\r\n00:00:00,001 --> 00:00:01,001\r\nFirst!\r\n\r\n"
+            "23\r\n01:02:03,999 --> 01:02:04,100\r\n第三句。\r\nLast line")
+    assert select_srt_cues(data, "23, 1") == [
+        (3723999, 3724100, "第三句。\nLast line"),
+        (1, 1001, "First!"),
+    ]
+
+
+def test_srt_selection_rejects_ambiguous_or_incomplete_cues():
+    import pytest
+    from funclip.utils.subtitle_utils import select_srt_cues
+
+    valid = "1\n00:00:00,010 --> 00:00:00,050\nHello"
+    for data in ("", "WEBVTT", valid + "\n\n" + valid, valid.rsplit("\n", 1)[0],
+                 valid.replace("050", "010"), valid.replace("010", "110"),
+                 valid.replace("00,010", "60,010"), valid.replace(",010", ".010"),
+                 valid + "\n2\n00:00:00,200 --> 00:00:00,300\nMissing separator"):
+        with pytest.raises(ValueError):
+            select_srt_cues(data, "1")
+    for selection in ("", "0", "-1", "1,2", "1,", "1-2", "all"):
+        with pytest.raises(ValueError):
+            select_srt_cues(valid, selection)

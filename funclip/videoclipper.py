@@ -25,7 +25,7 @@ try:
     from .subtitle_renderer import make_text_clip
 except ImportError:
     from subtitle_renderer import make_text_clip
-from utils.subtitle_utils import generate_srt, generate_srt_clip, str2list, time_convert
+from utils.subtitle_utils import generate_srt, generate_srt_clip, select_srt_cues, str2list, time_convert
 from utils.argparse_tools import ArgumentParser, get_commandline_args
 from utils.trans_utils import align_digit_timestamps
 from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
@@ -341,7 +341,12 @@ class VideoClipper():
         video_filename = state['video_filename']
         
         log_append = ""
-        if timestamp_list is None:
+        srt_cues = state.get('srt_cues')
+        if srt_cues is not None:
+            if any(start >= video.duration * 1000 for start, _, _ in srt_cues):
+                return None, "A selected SRT cue starts outside the video.", ""
+            all_ts = [(start * 16, end * 16) for start, end, _ in srt_cues]
+        elif timestamp_list is None:
             all_ts, log_append = _selection_ranges(dest_text, dest_spk, state)
             if all_ts is None:
                 return None, log_append, ""
@@ -353,14 +358,18 @@ class VideoClipper():
         duration_ms = video.duration * 1000
         if self.lang == 'en' and isinstance(sentences, str):
             sentences = sentences.split()
-        for first, last in all_ts:
+        for index, (first, last) in enumerate(all_ts):
             match_start, match_end = first / 16, last / 16
             start = max(0, match_start + start_ost)
             end = min(duration_ms, match_end + end_ost)
             if end <= start:
                 continue
             part = video.subclip(start / 1000, end / 1000)
-            _, selected, _ = generate_srt_clip(sentences, match_start / 1000, match_end / 1000)
+            if srt_cues is None:
+                _, selected, _ = generate_srt_clip(sentences, match_start / 1000, match_end / 1000)
+            else:
+                # SRT times apply to whole captions. Keep punctuation and line breaks.
+                selected = [((0, (match_end - match_start) / 1000), srt_cues[index][2])]
             local_subs = []
             for (a, b), text in selected:
                 # Map the selected caption to the retained source interval first.
@@ -440,6 +449,10 @@ def get_parser():
         default='./output',
         help="Output files path",
     )
+    parser.add_argument(
+        "--srt_file", help="UTF-8 SRT for stage 2 video clipping without stage 1")
+    parser.add_argument(
+        "--keep_cues", help="SRT cue numbers to keep in order, e.g. 1,3")
     parser.add_argument(
         "--dest_text",
         type=str,
@@ -542,7 +555,7 @@ def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, st
 
 
 def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, end_ost, output_file, config=None, lang='zh',
-           preset_spk_num=None):
+           preset_spk_num=None, srt_file=None, keep_cues=None):
     audio_suffixs = ['.wav','.mp3','.aac','.m4a','.flac']
     video_suffixs = ['.mp4','.avi','.mkv','.flv','.mov','.webm','.ts','.mpeg']
     _,ext = os.path.splitext(file)
@@ -557,6 +570,21 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
             ", ".join(audio_suffixs + video_suffixs),
         )
         sys.exit(1) # exit if the file is not supported
+    if srt_file is not None or keep_cues is not None:
+        if stage != 2 or mode != 'video' or not srt_file or not keep_cues or not output_file:
+            raise SystemExit("Use --stage 2 with a video, --srt_file, --keep_cues and --output_file")
+        if dest_text is not None or dest_spk is not None or start_ost or end_ost:
+            raise SystemExit("--keep_cues selects whole captions. Omit text, speaker and offset options.")
+        try:
+            data = Path(srt_file).read_text(encoding="utf-8-sig")
+            cues = select_srt_cues(data, str(keep_cues))
+        except (OSError, ValueError) as error:
+            raise SystemExit(f"Cannot read SRT: {error}") from error
+        clipper = VideoClipper(None)
+        clipper.lang = lang
+        state = {'sentences': [], 'srt_cues': cues}
+        return _export_cli_video(clipper, file, state, output_file, None, None, 0, 0)
+
     while output_dir.endswith('/'):
         output_dir = output_dir[:-1]
     if not os.path.exists(output_dir):

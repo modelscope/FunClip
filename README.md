@@ -9,6 +9,8 @@
 
 [Original · 8.84 s](./docs/chapters/chapters.mp4) · [Finished clip · 3.28 s](./docs/chapters/first-last.mp4) · [Subtitles, local commands and credits](./docs/chapters/README.md)
 
+Already have subtitles? [Cut a video by SRT number](./docs/chapters/README.md#cut-by-srt) with one local command. You can skip recognition and the model download.
+
 Select **Load the 9-second sample**, then **Transcribe Speech**. Wait for the timestamped transcript to appear. Open **2. Clip**, check the first and last lines, then select **Generate Clip**. The video should cut from **01** to **03**. If the demo is busy, compare the two videos above without waiting for a transcription.
 
 <p align="center"> <img src="docs/images/interface.jpg" width=444/></p>
