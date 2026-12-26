@@ -169,3 +169,25 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
             (None, selected, "Selected", "SRT") if valid else (None, None, "No audio selected", "")
         )
     assert calls == ([None, None] if callback == "mix_clip" else [[[16000, 32000]], []])
+
+
+def test_ai_clip_uses_subtitle_controls_and_keeps_old_defaults(monkeypatch):
+    ns, config, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    binding, = (
+        dep for dep in config["dependencies"]
+        if any(i == ns["llm_clip_subti_button"]._id and event == "click"
+               for i, event in dep["targets"])
+    )
+    assert binding["inputs"][-2:] == [ns["font_size"]._id, ns["font_color"]._id]
+
+    render = ns["audio_clipper"].video_clip
+    render.return_value = ("clip.mp4", "Selected", "SRT")
+    state = object()
+    args = ("[00:00:01,000-00:00:02,000]", "", "", 0, 100, state, None, "")
+    for style, size, color in (((48, "green"), 48, "green"), ((), 32, "white")):
+        assert ns["AI_clip_subti"](*args, *style) == ("clip.mp4", None, "Selected", "SRT")
+        render.assert_called_once_with(
+            "", 0, 100, state, dest_spk="", output_dir=None,
+            timestamp_list=[[1000, 2000]], add_sub=True, font_size=size, font_color=color,
+        )
+        render.reset_mock()
