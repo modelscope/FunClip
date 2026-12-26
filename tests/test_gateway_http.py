@@ -15,6 +15,7 @@ from funclip.llm import openai_api
     ("nodecode", "NODECODE", "https://api.nodecode.ai/v1"),
     ("atlara", "ATLARA", "https://api.atlara.ai/v1"),
     ("ainestra", "AINESTRA", "https://api.ainestracloud.com/v1"),
+    ("martllm", "MARTLLM", "https://api.martllm.com/v1"),
 ])
 def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     sent = []
