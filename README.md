@@ -155,6 +155,17 @@ FunClip can also route LLM-assisted clipping through [OpenRouter](https://openro
 
 Set `OPENROUTER_API_KEY` (and optionally `OPENROUTER_API_BASE`, which defaults to `https://openrouter.ai/api/v1`) instead of pasting the key into the UI if you prefer environment-based configuration. A key is available at https://openrouter.ai/keys.
 
+#### Using Atlara as your LLM provider (optional)
+
+When an `atlara/` model is selected, clicking 'LLM Inference' sends your prompt and the transcript over the internet to Atlara's hosted API at `https://api.atlara.ai/v1/chat/completions`. The model does not run on your machine. By default Atlara may serve a request with its cloud model providers or with another Atlara user's computer on its shared network; the shared network can be turned off in the Atlara dashboard under **Inference > Routing > Advanced settings > "Other people's machines"** (see Atlara's [terms](https://atlara.ai/terms) and [privacy policy](https://atlara.ai/privacy)).
+
+1. Create an API key at https://cloud.atlara.ai (docs: https://cloud.atlara.ai/docs). Requests are billed to that Atlara account.
+2. Select an `atlara/` model in the **LLM Model Name** dropdown, or type any `atlara/<model id>` from https://atlara.ai/models (IDs are case-sensitive). FunClip removes the `atlara/` prefix before sending the request.
+3. Paste the key in the **APIKEY** box, or set `ATLARA_API_KEY` and leave the box empty.
+4. Click 'LLM Inference'. The returned segments work with the existing 'AI Clip' button.
+
+`ATLARA_API_BASE` is optional and replaces the default base URL `https://api.atlara.ai/v1`.
+
 #### Content-aware clipping with TwelveLabs Pegasus (optional)
 
 Besides the transcript-based LLMs above, FunClip can optionally use [TwelveLabs](https://twelvelabs.io) Pegasus, a video understanding model that reasons over the actual video (visuals + audio) rather than only the ASR transcript. This helps pick highlight segments even when the transcript alone is ambiguous (e.g. action, scene changes, on-screen events). To use it, select the `pegasus1.5` model name, paste your TwelveLabs API key, upload a video, and click 'LLM Inference' — Pegasus returns segments in the same `N. [start-end] text` format, so the existing 'AI Clip' button works unchanged. It needs `pip install twelvelabs`, and a free API key is available at https://twelvelabs.io.
