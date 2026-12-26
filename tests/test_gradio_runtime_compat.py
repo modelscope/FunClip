@@ -191,3 +191,31 @@ def test_ai_clip_uses_subtitle_controls_and_keeps_old_defaults(monkeypatch):
             timestamp_list=[[1000, 2000]], add_sub=True, font_size=size, font_color=color,
         )
         render.reset_mock()
+
+def test_gateway_presets_and_key_reset(monkeypatch):
+    ns, config, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    picker, key = ns["llm_model"], ns["apikey_input"]
+    assert picker.value == "deepseek-chat"
+    assert key.type == "password" and not key.value
+    resets = [
+        event for event in config["dependencies"]
+        if (picker._id, "change") in map(tuple, event["targets"])
+        and event["outputs"] == [key._id]
+    ]
+    reset, = resets
+    assert not reset["inputs"] and not reset["backend_fn"]
+    assert reset["js"] == "() => ''"
+    call = ns["openai_call"]
+    choices = {value for _, value in picker.choices}
+    for model in (
+        "api-route/gpt-6.1-sol", "opper/claude-sonnet-4-6",
+        "runcrate/openai/gpt-oss-120b", "nodecode/nodecode-cyber-v1",
+        "atlara/qwen/qwen3.8-27b", "minimax/MiniMax-M4",
+    ):
+        assert model in choices
+        call.reset_mock()
+        ns["llm_inference"]("system", "prompt", "transcript", model, "test-key")
+        call.assert_called_once_with("test-key", model, "prompt\ntranscript", "system")
+    call.reset_mock()
+    ns["llm_inference"]("system", "prompt", "transcript", "runcrate-other/model", "")
+    call.assert_not_called()

@@ -158,6 +158,24 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 
 也可以不填 UI，而是设置 `OPENROUTER_API_KEY` 环境变量（可选 `OPENROUTER_API_BASE`，默认为 `https://openrouter.ai/api/v1`）。Key 可在 https://openrouter.ai/keys 获取。
 
+#### 其他托管文本模型
+
+手动剪辑无需密钥。点击**LLM 推理**会把提示词和字幕发给所选服务。建议先用非敏感字幕测试，使用私人素材前查看服务条款、路由设置和费用。Atlara 可能把请求发到其他用户的计算机，请检查[路由和隐私设置](https://atlara.ai/privacy)。使用 Nodecode 前可查阅[服务商的数据保留政策](https://nodecode.ai/zero-data-retention)。
+
+可选择预设，也可输入 `前缀/模型 ID`。FunClip 只去掉第一层前缀，例如 `runcrate/openai/gpt-oss-120b` 会发送 `openai/gpt-oss-120b`。在 **APIKEY** 填入对应密钥，留空时读取表中环境变量。切换模型会自动清空密钥输入框。默认的 DeepSeek 模型也可使用 `DEEPSEEK_API_KEY`。返回内容需符合提示词要求的时间戳格式，才能用 **AI Clip** 剪辑。
+
+[查看模型选择界面](docs/images/llm-presets.png) · [Runcrate 用量限制与计费](https://www.runcrate.ai/inference/free)
+
+| 前缀 | 默认请求地址 | 密钥 | 自定义基础地址（可选） |
+| --- | --- | --- | --- |
+| `api-route/` | `https://global.api-route.com/v1/chat/completions` | `API_ROUTE_API_KEY` | `API_ROUTE_API_BASE` |
+| `opper/` | `https://api.opper.ai/v3/compat/chat/completions` | `OPPER_API_KEY` | `OPPER_API_BASE` |
+| `runcrate/` | `https://api.runcrate.ai/v1/chat/completions` | `RUNCRATE_API_KEY` | `RUNCRATE_API_BASE` |
+| `nodecode/` | `https://api.nodecode.ai/v1/chat/completions` | `NODECODE_API_KEY` | `NODECODE_API_BASE` |
+| `atlara/` | `https://api.atlara.ai/v1/chat/completions` | `ATLARA_API_KEY` | `ATLARA_API_BASE` |
+
+MiniMax 可选择 `minimax/MiniMax-M3.1-Flash`、`minimax/MiniMax-M4`，也可用 `minimax/` 前缀输入已保存的模型 ID。密钥可通过 `MINIMAX_API_KEY` 设置。中国大陆账号可将 `MINIMAX_API_BASE` 设为 `https://api.minimaxi.com/v1`，默认使用 `https://api.minimax.io/v1`。可用模型以账号权限为准。
+
 ### B.通过命令行调用使用FunClip的相关功能
 ```shell
 # 下载下面命令用到的示例视频
