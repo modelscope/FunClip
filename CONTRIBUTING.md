@@ -53,11 +53,19 @@ python3 -m py_compile funclip/launch.py funclip/videoclipper.py funclip/utils/su
 git diff --check
 ```
 
-Some tests require optional provider packages or live credentials. In particular, `tests/test_litellm_api.py` requires the optional `litellm` package. If you change the LiteLLM provider path, install that dependency and run the LiteLLM tests too:
+For LiteLLM changes, run the import checks in the normal FunClip environment.
+They work without the optional package or API credentials.
 
 ```bash
-pip install 'litellm>=1.83.0'
-python3 -m pytest -q tests/test_litellm_api.py
+python -m pytest -q tests/test_litellm_launch_integration.py
+```
+
+Some LiteLLM releases require a newer Pydantic than Gradio 4 supports.
+Run the mocked client tests in a separate environment with `pytest` and `litellm`
+installed. These checks cover the adapter only.
+
+```bash
+python -m pytest -q tests/test_litellm_api.py
 ```
 
 If you change clipping behavior, ASR model selection, subtitle generation, or the Gradio UI, also run or manually verify the affected workflow with a short audio/video sample and include the command, model, input media shape, and result in the pull request.
