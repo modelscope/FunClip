@@ -194,6 +194,8 @@ For this **stage-2 video** command, exit code 0 means both `./output/res.mp4` an
 
 For mixed-language subtitles such as `AI模型`, if the saved timing has separate entries for `AI`, `模` and `型`, clipping the last two entries keeps `模型` in the SRT even without a space after `AI`.
 
+Portrait video from a phone is often stored as landscape frames with a rotation flag. The exported clip is written upright at the size a player shows, for example 1080x1920, and carries no rotation flag.
+
 A match and a subtitle are separate: a word can have a timestamp even when there is no sentence caption for that part. Download the [three-second video](docs/uncaptioned-range.mp4) and its [SRT subtitles](docs/uncaptioned-range.srt) into the same folder and open the video with subtitles enabled. The picture goes red, blue, red, with a higher tone in the middle. Only the two red seconds are captioned; the blue second is kept, not cut out.
 
 **Clipping an audio file instead (current source):** Run stage 1 on your recording first. Then reuse that same file and state directory. For example, if the recording is `talk.wav` and the saved transcript contains “later”:

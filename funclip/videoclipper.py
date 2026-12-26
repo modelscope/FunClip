@@ -12,10 +12,12 @@ from pathlib import Path
 import librosa
 import logging
 import argparse
+import subprocess
 import numpy as np
 import soundfile as sf
 from moviepy.editor import *
 import moviepy.editor as mpy
+from moviepy.config import get_setting
 from moviepy.video.tools.subtitles import SubtitlesClip
 from moviepy.editor import VideoFileClip, concatenate_videoclips
 from moviepy.video.compositing.CompositeVideoClip import CompositeVideoClip
@@ -175,6 +177,26 @@ def _selection_ranges(dest_text, dest_spk, state):
     return spans, (" " + " ".join(warnings)) if warnings else ""
 
 
+def _open_video(filename):
+    """Open a video in the orientation it is displayed in."""
+    video = mpy.VideoFileClip(filename)
+    # Phones store portrait video as landscape frames plus a rotation flag.
+    # FFmpeg applies the flag, but MoviePy 1.x still scales every frame to the
+    # stored landscape size. The PPM header holds the size after rotation.
+    try:
+        probe = subprocess.run(
+            [get_setting("FFMPEG_BINARY"), "-loglevel", "error", "-i", filename,
+             "-frames:v", "1", "-f", "image2pipe", "-c:v", "ppm", "-"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    except OSError:
+        return video  # Still usable; only the correction is unavailable.
+    width, height = video.size
+    if width != height and probe.stdout[:32].split()[1:3] == [b"%d" % height, b"%d" % width]:
+        video.close()
+        video = mpy.VideoFileClip(filename, target_resolution=(width, height))
+    return video
+
+
 class VideoClipper():
     def __init__(self, funasr_model):
         logging.warning("Initializing VideoClipper.")
@@ -292,7 +314,7 @@ class VideoClipper():
             base_name = os.path.basename(base_name)
 
         with ExitStack() as cleanup:
-            video = mpy.VideoFileClip(video_filename)
+            video = _open_video(video_filename)
             cleanup.callback(video.close)
             if video.audio is None:
                 logging.error("No audio information found.")
@@ -517,7 +539,7 @@ def _export_cli_video(clipper, file, state, output_file, dest_text, dest_spk, st
     # The shared UI clipper numbers each render. Keep those names private to
     # the CLI call and publish only the selected video and its subtitle.
     with tempfile.TemporaryDirectory(dir=video.parent) as tmp:
-        with mpy.VideoFileClip(file) as media:
+        with _open_video(file) as media:
             state.update(video=media, video_filename=file, clip_video_file=os.path.join(tmp, "clip.mp4"))
             rendered, message, srt = clipper.video_clip(dest_text, start_ost, end_ost, state, dest_spk=dest_spk)
         if rendered is None:

@@ -10,6 +10,7 @@ import numpy as np
 from moviepy.editor import AudioClip, ColorClip
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "funclip"))
+from rotated_video import write_rotated_copy
 from videoclipper import VideoClipper
 
 
@@ -59,6 +60,17 @@ class RecognitionAudioTests(unittest.TestCase):
         out = self.root / "selected output"
         out.mkdir()
         self.check_recognition(out)
+
+    def test_portrait_phone_video_keeps_its_displayed_size(self):
+        phone = self.root / "phone.mp4"
+        write_rotated_copy(self.source, phone, 90)
+        _, _, state = self.clipper.video_recog(str(phone))
+        self.addCleanup(state["video"].close)
+        self.assertEqual(state["video"].get_frame(0).shape[:2], (32, 24))
+
+    def test_video_stays_open_when_the_size_probe_cannot_start(self):
+        with patch("videoclipper.subprocess.run", side_effect=OSError("cannot start")):
+            self.check_recognition()
 
     def test_decode_failure_discards_only_its_temporary_audio(self):
         wav, original = self.sidecar(self.source.parent)
