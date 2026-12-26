@@ -97,10 +97,12 @@ class Text2SRT():
         if not any(not char.isspace() and char not in PUNC_LIST for char in text):
             return ""
         offset_ms = _milliseconds(acc_ost)
+        start_ms = int(Decimal(str(self.start_sec)) + offset_ms)
+        end_ms = int(Decimal(str(self.end_sec)) + offset_ms)
+        if end_ms <= start_ms:
+            return ""
         return "{} --> {}\n{}\n".format(
-            time_convert(Decimal(str(self.start_sec)) + offset_ms),
-            time_convert(Decimal(str(self.end_sec)) + offset_ms),
-            prefix + text)
+            time_convert(start_ms), time_convert(end_ms), prefix + text)
     def time(self, acc_ost=0.0):
         return (self.start_sec/1000+acc_ost, self.end_sec/1000+acc_ost)
 

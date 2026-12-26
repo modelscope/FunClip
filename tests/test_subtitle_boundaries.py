@@ -107,6 +107,37 @@ def test_empty_speaker_segment_does_not_consume_a_cue_number():
     assert next_index == 6
 
 
+def test_nonpositive_cues_do_not_consume_subtitle_numbers_or_overlay_slots():
+    sentences = [
+        {"text": "first", "timestamp": [[0, 200]]},
+        {"text": "zero", "spk": 1, "timestamp": [[200, 200]]},
+        {"text": "backwards", "timestamp": [[350, 300]]},
+        {"text": "last", "timestamp": [[400, 600]]},
+    ]
+    assert generate_srt(sentences) == (
+        "1\n00:00:00,000 --> 00:00:00,200\nfirst\n\n"
+        "2\n00:00:00,400 --> 00:00:00,600\nlast\n\n"
+    )
+    srt, subs, next_index = generate_srt_clip(sentences, 0, 0.6, begin_index=2)
+    assert srt == (
+        "3\n00:00:00,000 --> 00:00:00,200\nfirst\n\n"
+        "4\n00:00:00,400 --> 00:00:00,600\nlast\n"
+    )
+    assert subs == [((0.0, 0.2), "first"), ((0.4, 0.6), "last")]
+    assert next_index == 5
+
+
+def test_a_zero_length_token_does_not_discard_a_valid_sentence():
+    sentences = [{"text": "hi there", "timestamp": [[0, 0], [0, 250]]}]
+    assert generate_srt(sentences) == "1\n00:00:00,000 --> 00:00:00,250\nhi there\n\n"
+
+
+def test_cue_with_identical_exported_milliseconds_is_omitted():
+    sentences = [{"text": "short", "timestamp": [[10.1, 10.9]]}]
+    assert generate_srt(sentences) == ""
+    assert generate_srt_clip(sentences, 0, 0.1) == ("", [], 1)
+
+
 def test_only_blank_or_punctuation_cues_produce_no_subtitles():
     sentences = [
         {"text": "  ", "timestamp": [[0, 100]]},
