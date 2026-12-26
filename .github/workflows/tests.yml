@@ -45,7 +45,9 @@ jobs:
           python -m pytest -q tests/test_openai_api.py tests/test_openai_model_presets.py
           tests/test_minimax_api.py tests/test_minimax_http.py tests/test_api_route.py
           tests/test_opper_api.py tests/test_runcrate_api.py tests/test_nodecode_api.py
-          tests/test_atlara_api.py tests/test_ainestra_api.py tests/test_*_launch_integration.py tests/test_gateway_http.py
+          tests/test_atlara_api.py tests/test_ainestra_api.py tests/test_martllm_api.py
+          tests/test_openrouter_api.py tests/test_orcarouter_api.py tests/test_cheaperinference_api.py
+          tests/test_*_launch_integration.py tests/test_gateway_http.py
 
   clip-export:
     runs-on: ubuntu-latest
