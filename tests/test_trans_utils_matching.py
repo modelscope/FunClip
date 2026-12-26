@@ -6,8 +6,26 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "funclip"))
 
-from utils.trans_utils import pre_proc, proc
+from utils.trans_utils import extract_timestamps, pre_proc, proc
 from videoclipper import VideoClipper
+
+
+def test_clip_plan_timestamps_allow_whole_seconds_on_either_side():
+    plan = (
+        "1. [00:00:00-00:00:09,500] First highlight\n"
+        "2. [01:02:03,015 - 01:02:05] Later\n"
+        "3. [00:00:00-00:00:01] Replay"
+    )
+    assert extract_timestamps(plan) == [[0, 9500], [3723015, 3725000], [0, 1000]]
+
+
+def test_clip_plan_skips_invalid_ranges_without_losing_a_valid_selection():
+    plan = (
+        "[00:00:09-00:00:07] [00:00:00-00:00:00] "
+        "[00:60:00,000-01:02:00,000] [00:00:01,000-00:00:61,999] "
+        "[00:00:00,-00:00:02] [00:00:04,000-00:00:09,500]"
+    )
+    assert extract_timestamps(plan) == [[4000, 9500]]
 
 
 def test_proc_matches_contiguous_chinese_using_token_timestamps():
