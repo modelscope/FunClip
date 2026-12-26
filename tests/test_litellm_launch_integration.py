@@ -8,12 +8,14 @@ import pytest
 from funclip.llm.litellm_api import litellm_call
 
 
-def test_missing_litellm_suggests_installing_with_funclip_constraints(monkeypatch):
+def test_missing_litellm_explains_the_optional_provider(monkeypatch):
     monkeypatch.setitem(sys.modules, "litellm", None)
     with pytest.raises(ModuleNotFoundError) as caught:
         litellm_call("", "litellm/openai/gpt-4o")
     assert caught.value.name == "litellm"
-    assert 'python -m pip install -c requirements.txt "litellm>=1.83.0"' in str(caught.value)
+    assert "optional 'litellm' package" in str(caught.value)
+    assert "litellm/" in str(caught.value)
+    assert "pip install" not in str(caught.value)
 
 
 @pytest.mark.parametrize("error", [

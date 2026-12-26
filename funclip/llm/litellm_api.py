@@ -10,8 +10,9 @@ def _import_litellm():
         if error.name != "litellm":
             raise
         raise ModuleNotFoundError(
-            "This provider requires LiteLLM. From the FunClip repository root, run "
-            'python -m pip install -c requirements.txt "litellm>=1.83.0"',
+            "This Python environment cannot find the optional 'litellm' package. "
+            "Check the environment used to launch FunClip or select a model "
+            "without the 'litellm/' prefix.",
             name=error.name,
         ) from error
 
