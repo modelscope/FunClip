@@ -563,14 +563,17 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
         os.mkdir(output_dir)
     if stage == 1:
         from funasr import AutoModel
-        speaker_options = {} if preset_spk_num is None else {"preset_spk_num": preset_spk_num}
+        # Loading cached models should not depend on a PyPI version lookup.
+        model_options = {"disable_update": True}
+        if preset_spk_num is not None:
+            model_options["preset_spk_num"] = preset_spk_num
         logging.warning("Initializing modelscope asr pipeline.")
         if lang == 'zh':
             funasr_model = AutoModel(model="iic/speech_seaco_paraformer_large_asr_nat-zh-cn-16k-common-vocab8404-pytorch",
                     vad_model="damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
                     punc_model="damo/punc_ct-transformer_zh-cn-common-vocab272727-pytorch",
                     spk_model="damo/speech_campplus_sv_zh-cn_16k-common",
-                    **speaker_options,
+                    **model_options,
                     )
             audio_clipper = VideoClipper(funasr_model)
             audio_clipper.lang = 'zh'
@@ -579,7 +582,7 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
                                 vad_model="damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
                                 punc_model="damo/punc_ct-transformer_zh-cn-common-vocab272727-pytorch",
                                 spk_model="damo/speech_campplus_sv_zh-cn_16k-common",
-                                **speaker_options,
+                                **model_options,
                                 )
             audio_clipper = VideoClipper(funasr_model)
             audio_clipper.lang = 'en'

@@ -66,6 +66,7 @@ def create_asr_model(
             vad_model="fsmn-vad",
             vad_kwargs={"max_single_segment_time": 30000},
             spk_model="cam++",
+            disable_update=True,
             hub="hf",
         )
     if model_name == "sensevoice":
@@ -74,6 +75,7 @@ def create_asr_model(
             vad_model="fsmn-vad",
             vad_kwargs={"max_single_segment_time": 30000},
             spk_model="cam++",
+            disable_update=True,
         )
 
     paraformer_model = (
@@ -83,6 +85,7 @@ def create_asr_model(
     )
     return auto_model_cls(
         model=paraformer_model,
+        disable_update=True,
         vad_model="damo/speech_fsmn_vad_zh-cn-16k-common-pytorch",
         punc_model="damo/punc_ct-transformer_zh-cn-common-vocab272727-pytorch",
         spk_model="damo/speech_campplus_sv_zh-cn_16k-common",
