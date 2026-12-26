@@ -12,6 +12,29 @@ Play the two MP4 files to compare the cuts. If your browser cannot play the vide
 | 02 | 这是一个篇章的结束 | 3.300–4.980 | Removed / 已剪掉 |
 | 03 | 也是新篇章的开始 | 6.280–8.285 | 1.260–3.265 |
 
+<a id="cut-by-srt"></a>
+## Cut by SRT number / 按字幕编号剪辑
+
+Open the [9-second SenseVoice preview](https://funaudiollm-sensevoice-web.static.hf.space/?demo=video). Choose **Download video** and **Save SRT** in the same preview. You can edit the captions before saving. No model or API key is needed.
+
+打开 [SenseVoice 的 9 秒样片](https://funaudiollm-sensevoice-web.static.hf.space/?demo=video&lang=zh)，在同一次预览中点击**下载样片**和**下载 SRT**。保存前可以修改字幕，无需下载模型或配置 API 密钥。
+
+After [installing FunClip](../installation.md), put both files in the repository root and run this command there. For WebM, change `chapters.mp4` to `chapters.webm`.
+
+[安装 FunClip](../installation.md) 后，把两个文件放到仓库根目录，在该目录运行下面的命令。若下载的是 WebM，把 `chapters.mp4` 换成 `chapters.webm`。
+
+```shell
+python funclip/videoclipper.py --stage 2 --file chapters.mp4 --srt_file chapters.srt --keep_cues 1,3 --output_file selected.mp4
+```
+
+Open `selected.mp4` with `selected.srt`. Card 01 cuts directly to 03. Choose a new output name if either file exists. The preview uses different cue boundaries from the table above. To match the table, prefix both input paths with `docs/chapters/` to use the bundled files.
+
+打开 `selected.mp4` 和 `selected.srt`，画面从 01 直接切到 03。若任一文件已存在，请换一个输出文件名。预存字幕的起止时间与仓库自带的 SRT 不同。要复现上表的切点，给两个输入文件名都加上 `docs/chapters/` 前缀。
+
+Each number keeps a whole cue. FunClip retimes and renumbers the captions, preserving text and line breaks. Try `--keep_cues 3,1` to reverse the order.
+
+每个编号保留一整条字幕。FunClip 会重新计算时间和编号，保留文字和换行。用 `--keep_cues 3,1` 可以反过来拼接两句。
+
 ## Generate subtitles in your browser / 在浏览器中生成字幕
 
 Download the original `chapters.mp4` above and drop it into [SenseVoice Web](https://funaudiollm-sensevoice-web.static.hf.space/). Select **Transcribe** → **Save SRT**. Save in a separate folder to avoid replacing `chapters.srt`. The video stays on your device. First use downloads about 256 MB.
@@ -25,23 +48,6 @@ If your browser cannot decode AAC, run this next to the MP4 and drag in the WAV 
 ```shell
 ffmpeg -n -i chapters.mp4 -vn -ac 1 -ar 16000 funclip-sample.wav
 ```
-
-<a id="cut-by-srt"></a>
-## Cut by SRT number / 按字幕编号剪辑
-
-Already have subtitles? After [installing FunClip](../installation.md), run this from the repository root. It uses the included video and SRT and skips recognition. No model download or API key is needed.
-
-已有字幕时，[安装 FunClip](../installation.md) 后，在仓库根目录运行下列命令即可试剪自带样片。此命令跳过识别，无需下载模型或配置 API 密钥。
-
-```shell
-python funclip/videoclipper.py --stage 2 --file docs/chapters/chapters.mp4 --srt_file docs/chapters/chapters.srt --keep_cues 1,3 --output_file selected.mp4
-```
-
-- Open `selected.mp4` with `selected.srt`. Cards 01 and 03 play back to back. Choose a new output name if either file exists.
-- To use your browser export, replace the path after `--srt_file` with the downloaded UTF-8 SRT. Check the numbers in that file first. Use `--keep_cues 3,1` to reverse the order.
-- Each number keeps one complete caption interval. FunClip preserves the text and line breaks, then renumbers and retimes the subtitles. For word-level cuts, follow the recognition steps below.
-
-打开 `selected.mp4` 和 `selected.srt`，可看到画面从 01 切到 03。若任一文件已存在，请换一个输出文件名。使用浏览器导出的字幕时，把 `--srt_file` 后的路径换成下载的 UTF-8 SRT，并先核对字幕编号。`--keep_cues 3,1` 可以反过来拼接两句。每个编号保留一整条字幕的时间范围，文字和换行保持不变，编号和时间重新计算。要按词剪辑，请使用下面的识别流程。
 
 ## Cut by transcript / 按识别文字剪辑
 
