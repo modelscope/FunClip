@@ -64,6 +64,60 @@ class CLIClipTests(unittest.TestCase):
                 self.assertEqual(set(dest.iterdir()), {video, video.with_suffix(".srt")})
                 self.assert_export(video, video.with_suffix(".srt"), words[1])
 
+    def clip_cues(self, output, keep):
+        subtitle = self.root / "双语 captions.srt"
+        data = (
+            "1\r\n00:00:00,200 --> 00:00:00,800\r\n红色，开始。\r\nRed: first!\r\n\r\n"
+            "2\r\n00:00:00,800 --> 00:00:01,200\r\nSkip this.\r\n\r\n"
+            "7\r\n00:00:01,300 --> 00:00:01,700\r\nBlue, last?\r\n蓝色，结束！\r\n"
+        ).encode("utf-8-sig")
+        subtitle.write_bytes(data)
+        proc = subprocess.run(
+            [sys.executable, str(CLI), "--stage", "2", "--file", str(self.source),
+             "--srt_file", str(subtitle), "--keep_cues", keep, "--output_file", str(output)],
+            cwd=self.root, env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"},
+            capture_output=True, text=True, encoding="utf-8", timeout=60,
+        )
+        self.assertEqual(subtitle.read_bytes(), data)
+        self.assertNotIn("unrecognized arguments", proc.stderr)
+        return proc
+
+    def test_srt_cues_use_ids_in_requested_order_without_recognition_state(self):
+        output = self.root / "selected cues.mp4"
+        proc = self.clip_cues(output, "7,1")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with VideoFileClip(str(output)) as video:
+            self.assertAlmostEqual(video.duration, 1.0, delta=0.06)
+            for t, channel in ((0.2, 2), (0.5, 0), (0.9, 0)):
+                rgb = video.get_frame(t).mean(axis=(0, 1))
+                self.assertGreater(rgb[channel] - rgb[2 - channel], 150, t)
+        cues = output.with_suffix(".srt").read_text(encoding="utf-8-sig")
+        self.assertEqual(cues.strip().split("\n\n"), [
+            "1\n00:00:00,000 --> 00:00:00,400\nBlue, last?\n蓝色，结束！",
+            "2\n00:00:00,400 --> 00:00:01,000\n红色，开始。\nRed: first!",
+        ])
+
+    def test_missing_srt_cue_does_not_export_a_partial_selection(self):
+        dest = self.root / "export"
+        dest.mkdir()
+        proc = self.clip_cues(dest / "missing.mp4", "1,99")
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertNotIn("Traceback", proc.stderr)
+        self.assertEqual(list(dest.iterdir()), [])
+
+    def test_srt_cues_preserve_existing_video_or_subtitle(self):
+        for suffix in (".mp4", ".srt"):
+            with self.subTest(suffix=suffix):
+                dest = self.root / suffix[1:]
+                dest.mkdir()
+                output = dest / "chosen.mp4"
+                existing = output.with_suffix(suffix)
+                existing.write_bytes(b"existing user output")
+                proc = self.clip_cues(output, "1,7")
+                self.assertNotEqual(proc.returncode, 0)
+                self.assertEqual(existing.read_bytes(), b"existing user output")
+                self.assertEqual(list(dest.iterdir()), [existing])
+
     def test_padded_ranges_keep_the_caption_delay_after_concatenation(self):
         output = self.root / "padded.mp4"
         proc = self.clip(self.root / "state", ["red", "blue"], "blue#blue",
