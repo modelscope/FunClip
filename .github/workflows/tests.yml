@@ -46,7 +46,7 @@ jobs:
           tests/test_minimax_api.py tests/test_minimax_http.py tests/test_api_route.py
           tests/test_opper_api.py tests/test_runcrate_api.py tests/test_nodecode_api.py
           tests/test_atlara_api.py tests/test_ainestra_api.py tests/test_martllm_api.py
-          tests/test_trustedrouter_api.py
+          tests/test_trustedrouter_api.py tests/test_gmi_api.py
           tests/test_openrouter_api.py tests/test_orcarouter_api.py tests/test_cheaperinference_api.py
           tests/test_*_launch_integration.py tests/test_gateway_http.py
 
