@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
-CURRENT_RELEASE = "2.2.2"
+CURRENT_RELEASE = "2.3.0"
 
 
 def _git(repository, *args):
@@ -69,8 +69,9 @@ def test_release_version_and_public_download_routes_are_in_sync():
         assert filename in notes
 
 
-def test_release_notes_define_installation_and_asset_boundaries():
-    notes = (ROOT / f"docs/releases/v{CURRENT_RELEASE}.md").read_text(
+@pytest.mark.parametrize("version", ["2.2.2", CURRENT_RELEASE])
+def test_release_notes_define_installation_and_asset_boundaries(version):
+    notes = (ROOT / f"docs/releases/v{version}.md").read_text(
         encoding="utf-8"
     )
     assert "--output_file" in notes
