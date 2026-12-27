@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION_PATTERN = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
-CURRENT_RELEASE = "2.3.0"
+CURRENT_RELEASE = "2.3.1"
 
 
 def _git(repository, *args):
@@ -69,7 +69,7 @@ def test_release_version_and_public_download_routes_are_in_sync():
         assert filename in notes
 
 
-@pytest.mark.parametrize("version", ["2.2.2", CURRENT_RELEASE])
+@pytest.mark.parametrize("version", ["2.2.2", "2.3.0", CURRENT_RELEASE])
 def test_release_notes_define_installation_and_asset_boundaries(version):
     notes = (ROOT / f"docs/releases/v{version}.md").read_text(
         encoding="utf-8"
@@ -80,6 +80,14 @@ def test_release_notes_define_installation_and_asset_boundaries(version):
     assert "Pillow" in notes
     assert "font/OFL.txt" in notes
     assert "model weights are not bundled" in notes
+
+
+def test_patch_notes_cover_saved_results_and_the_bundled_srt_example():
+    notes = (ROOT / "docs/releases/v2.3.1.md").read_text(encoding="utf-8")
+    for name in ("timestamp", "sentences", "sd_sentences"):
+        assert f"`{name}`" in notes
+    assert "trusted" in notes and "可信" in notes
+    assert "--srt_file docs/chapters/chapters.srt --keep_cues 1,3" in notes
 
 
 def test_previous_release_notes_keep_their_own_asset_and_model_boundaries():
