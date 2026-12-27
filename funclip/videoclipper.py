@@ -66,6 +66,9 @@ def _split_long_sentence(sent):
     normalized["timestamp"] = timestamp
 
     tokens = str2list(cleaned_text)
+    if len(tokens) != len(timestamp):
+        # A word such as "don't" has one timestamp but is two tokens above.
+        tokens = cleaned_text.split()
     if len(timestamp) <= 1 or len(tokens) != len(timestamp):
         return [normalized]
 

@@ -151,6 +151,19 @@ class TestRecognitionResultCompat(unittest.TestCase):
         self.assertIn("00:00:00,000 --> 00:00:08,000", srt)
         self.assertIn("00:00:08,000 --> 00:00:12,000", srt)
 
+    def test_long_english_sentence_with_an_apostrophe_is_split_into_subtitle_chunks(self):
+        words = "we don't know how many people will use this at home.".split()
+        timestamps = [[i * 1000, (i + 1) * 1000] for i in range(len(words))]
+        sentence = {"text": " ".join(words), "timestamp": timestamps}
+
+        _, srt, state = self._recognize(
+            {"key": "utt", **sentence, "sentence_info": [sentence]}
+        )
+
+        self.assertEqual([s["text"] for s in state["sentences"]], [words[:8], words[8:]])
+        self.assertIn("00:00:00,000 --> 00:00:08,000\nwe don't know how many people will use\n", srt)
+        self.assertIn("00:00:08,000 --> 00:00:11,000\nthis at home.\n", srt)
+
     def test_moss_result_preserves_speaker_segments_without_raw_markup(self):
         clipper = VideoClipper(
             DummyASRModel(
