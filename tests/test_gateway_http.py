@@ -17,6 +17,7 @@ from funclip.llm import openai_api
     ("ainestra", "AINESTRA", "https://api.ainestracloud.com/v1"),
     ("martllm", "MARTLLM", "https://api.martllm.com/v1"),
     ("trustedrouter", "TRUSTEDROUTER", "https://api.trustedrouter.com/v1"),
+    ("gmi", "GMI", "https://api.gmi-serving.com/v1"),
 ])
 def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     sent = []

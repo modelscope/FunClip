@@ -185,10 +185,13 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `ainestra/` | `https://api.ainestracloud.com/v1/chat/completions` | `AINESTRA_API_KEY` | `AINESTRA_API_BASE` |
 | `martllm/` | `https://api.martllm.com/v1/chat/completions` | `MARTLLM_API_KEY` | `MARTLLM_API_BASE` |
 | `trustedrouter/` | `https://api.trustedrouter.com/v1/chat/completions` | `TRUSTEDROUTER_API_KEY` | `TRUSTEDROUTER_API_BASE` |
+| `gmi/` | `https://api.gmi-serving.com/v1/chat/completions` | `GMI_API_KEY` | `GMI_API_BASE` |
 
 使用 MartLLM 时，请在 https://martllm.com/dashboard/keys 获取密钥，并使用 `martllm/<vendor>/<model>`，例如 `martllm/deepseek/deepseek-v4.1-flash`。模型目录见 https://martllm.com/models。
 
 使用 TrustedRouter 时，可选择 `trustedrouter/anthropic/claude-sonnet-5.5`，也可按 `trustedrouter/<vendor>/<model>` 格式输入账号可用的其他聊天模型。模型 ID 为 `trustedrouter/auto` 时，请输入 `trustedrouter/trustedrouter/auto`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 TrustedRouter 或 `TRUSTEDROUTER_API_BASE` 指定的服务。该请求不包含音视频文件。
+
+使用 [GMI Cloud](https://docs.gmicloud.ai/quickstart) 时，请先创建 API 密钥，然后选择 `gmi/deepseek-ai/DeepSeek-V4-Flash`，或按 `gmi/<model-id>` 格式输入 [GMI Cloud 模型列表](https://docs.gmicloud.ai/model-quickstarts/text/overview)中的其他聊天模型 ID，例如 `gmi/zai-org/GLM-5.3`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 GMI Cloud 或 `GMI_API_BASE` 指定的服务。该请求不包含音视频文件。
 
 使用 Ainestra 时，请选择 [OpenAI 协议分组](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment)中的模型。下拉预设适用于单组密钥。使用[多组密钥](https://docs.ainestracloud.com/en/multi-group/overview/)时，在 **LLM Model Name** 中输入 `ainestra/<route_slug>/<model>`，将路由名和模型名换成账号中的实际值。FunClip 只移除 `ainestra/` 前缀。当前客户端无法调用要求 `/v1/messages` 的分组。
 
