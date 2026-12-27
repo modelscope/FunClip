@@ -47,6 +47,7 @@ MARTLLM_API_BASE = "https://api.martllm.com/v1"
 TRUSTEDROUTER_API_BASE = "https://api.trustedrouter.com/v1"
 AINESTRA_API_BASE = "https://api.ainestracloud.com/v1"
 GMI_API_BASE = "https://api.gmi-serving.com/v1"
+HARYAI_API_BASE = "https://api.haryai.com/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
     "opper": ("OPPER", OPPER_API_BASE),
@@ -57,6 +58,7 @@ _GATEWAYS = {
     "trustedrouter": ("TRUSTEDROUTER", TRUSTEDROUTER_API_BASE),
     "ainestra": ("AINESTRA", AINESTRA_API_BASE),
     "gmi": ("GMI", GMI_API_BASE),
+    "haryai": ("HARYAI", HARYAI_API_BASE),
 }
 
 
