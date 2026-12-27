@@ -44,6 +44,7 @@ RUNCRATE_API_BASE = "https://api.runcrate.ai/v1"
 NODECODE_API_BASE = "https://api.nodecode.ai/v1"
 ATLARA_API_BASE = "https://api.atlara.ai/v1"
 MARTLLM_API_BASE = "https://api.martllm.com/v1"
+TRUSTEDROUTER_API_BASE = "https://api.trustedrouter.com/v1"
 AINESTRA_API_BASE = "https://api.ainestracloud.com/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
@@ -52,6 +53,7 @@ _GATEWAYS = {
     "nodecode": ("NODECODE", NODECODE_API_BASE),
     "atlara": ("ATLARA", ATLARA_API_BASE),
     "martllm": ("MARTLLM", MARTLLM_API_BASE),
+    "trustedrouter": ("TRUSTEDROUTER", TRUSTEDROUTER_API_BASE),
     "ainestra": ("AINESTRA", AINESTRA_API_BASE),
 }
 
