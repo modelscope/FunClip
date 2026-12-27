@@ -19,7 +19,10 @@ AUDIO_REGRESSIONS = (
     Path("tests/test_audio_clip_subtitle_timeline.py"),
     Path("tests/test_subtitle_boundaries.py"),
 )
-CASE = TEST.as_posix() + "::CLIClipTests::test_stage_two_exports_the_selected_video_and_subtitle"
+VIDEO_CASES = [
+    TEST.as_posix() + "::CLIClipTests::test_stage_two_exports_the_selected_video_and_subtitle",
+    TEST.as_posix() + "::CLIClipTests::test_srt_cues_use_ids_in_requested_order_without_recognition_state",
+]
 
 
 def verify(dist):
@@ -49,7 +52,7 @@ def verify(dist):
                     raise ValueError(f"{test} differs from checkout in {artifact.name}")
             print(f"Testing stage-2 export and subtitle rendering from {artifact.name}", flush=True)
             subprocess.run([sys.executable, "-I", "-m", "pytest", "-q", "-o", "pythonpath=.",
-                            CASE, AUDIO.as_posix() + "::test_selected_audio_and_subtitle", SUBTITLES.as_posix(),
+                            *VIDEO_CASES, AUDIO.as_posix() + "::test_selected_audio_and_subtitle", SUBTITLES.as_posix(),
                             *(test.as_posix() for test in AUDIO_REGRESSIONS)],
                            cwd=root, env=env, check=True, timeout=180)
 
