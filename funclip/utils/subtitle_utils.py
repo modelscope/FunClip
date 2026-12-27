@@ -76,12 +76,22 @@ def str2list(text, timestamp_count=None):
         if len(fields) == timestamp_count:
             if [word.strip(punctuation) for word in fields] != tokens:
                 return fields
-        elif len(tokens) != timestamp_count:
+        else:
             # Han characters are timed one by one without spaces: 我觉得 i'm 很好。
             words = [word.strip(punctuation) for word in spaced.split()]
             words = [word for word in words if word]
             if len(words) == timestamp_count:
-                return words
+                if len(tokens) != timestamp_count:
+                    return words
+                # The token count can still match when 50% becomes 50.
+                # Restore only symbols attached to the same timed number.
+                for i, (word, token) in enumerate(zip(words, tokens)):
+                    if not token.isdecimal():
+                        continue
+                    if word in (token + "%", token + "％") or (
+                        word[0] in "$¥￥€£" and word[1:] == token
+                    ):
+                        tokens[i] = word
     return tokens
 
 class Text2SRT():

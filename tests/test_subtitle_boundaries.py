@@ -210,3 +210,20 @@ def test_contraction_in_a_chinese_caption_keeps_later_words_in_sync():
     for start, end, words in [(3, 4, "i'm"), (4, 6, "很好"), (6, 8, "谢谢")]:
         _, subs, _ = generate_srt_clip([{"text": text, "timestamp": times}], start, end)
         assert subs == [((0.0, end - start), words)]
+
+
+def test_chinese_captions_keep_timed_percentages_and_prices():
+    for value in ("50%", "９％", "$12", "¥12", "￥12", "€12", "£12"):
+        for space in ("", " "):
+            text = f"金额{space}{value}{space}，谢谢。"
+            times = [[i * 1000, (i + 1) * 1000] for i in range(5)]
+            sentence = {"text": text, "timestamp": times}
+            srt, subs, _ = generate_srt_clip([sentence], 2, 3)
+            assert subs == [((0.0, 1.0), value)]
+            assert srt.splitlines()[2] == value
+            assert generate_srt_clip([sentence], 3, 5)[1] == [((0.0, 2.0), "谢谢")]
+
+
+def test_chinese_captions_leave_ordinary_punctuation_untimed():
+    sentence = {"text": "你说：“好！”", "timestamp": [[0, 1000], [1000, 2000], [2000, 3000]]}
+    assert generate_srt_clip([sentence], 2, 3)[1] == [((0.0, 1.0), "好")]
