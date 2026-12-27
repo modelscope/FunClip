@@ -164,6 +164,16 @@ class TestRecognitionResultCompat(unittest.TestCase):
         self.assertIn("00:00:00,000 --> 00:00:08,000\nwe don't know how many people will use\n", srt)
         self.assertIn("00:00:08,000 --> 00:00:11,000\nthis at home.\n", srt)
 
+    def test_long_chinese_sentence_with_a_contraction_is_split_into_subtitle_chunks(self):
+        words = ["我", "觉", "得", "i'm", "很", "好", "今", "天", "天", "气", "好"]
+        timestamps = [[i * 1000, (i + 1) * 1000] for i in range(len(words))]
+        sentence = {"text": "我觉得 i'm 很好今天天气好。", "timestamp": timestamps}
+
+        _, srt, state = self._recognize({**sentence, "sentence_info": [sentence]})
+
+        self.assertEqual([s["text"] for s in state["sentences"]], [words[:8], words[8:]])
+        self.assertIn("00:00:08,000 --> 00:00:11,000\n天气好\n", srt)
+
     def test_timed_percentage_and_price_survive_caption_splitting(self):
         words = "save 50% today and pay just $12 for every item".split()
         times = [[i * 1000, (i + 1) * 1000] for i in range(len(words))]

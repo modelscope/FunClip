@@ -201,3 +201,12 @@ def test_clip_recovers_the_whole_timed_word_in_short_captions():
         srt, subs, _ = generate_srt_clip([{"text": text, "timestamp": times}], 1, 2)
         assert subs == [((0.0, 1.0), word)]
         assert srt.splitlines()[2] == word
+
+
+def test_contraction_in_a_chinese_caption_keeps_later_words_in_sync():
+    # FunASR times "i'm" once and closes the sentence with unspaced punctuation.
+    text = "我觉得 i'm 很好，谢谢。"
+    times = [[i * 1000, (i + 1) * 1000] for i in range(8)]
+    for start, end, words in [(3, 4, "i'm"), (4, 6, "很好"), (6, 8, "谢谢")]:
+        _, subs, _ = generate_srt_clip([{"text": text, "timestamp": times}], start, end)
+        assert subs == [((0.0, end - start), words)]
