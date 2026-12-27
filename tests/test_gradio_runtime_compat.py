@@ -1,6 +1,7 @@
 """Regression tests for the supported Gradio/Starlette launch contract."""
 
 import ast
+import builtins
 from pathlib import Path
 import runpy
 import sys
@@ -16,7 +17,7 @@ LAUNCH_PATH = ROOT / "funclip" / "launch.py"
 def test_gradio4_excludes_breaking_starlette_releases():
     requirements = {
         line.strip()
-        for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        for line in (ROOT / "requirements-local.txt").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     }
 
@@ -107,7 +108,7 @@ def test_local_upload_and_optional_demo_gallery(monkeypatch, options, expected_s
         )
 
 
-def _load_launcher(monkeypatch, options):
+def _load_launcher(monkeypatch, options, *, mock_providers=True):
     monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
     import gradio as gr
 
@@ -119,6 +120,9 @@ def _load_launcher(monkeypatch, options):
         ("llm.qwen_api", "call_qwen_model"), ("llm.g4f_openai_api", "g4f_openai_call"),
         ("llm.litellm_api", "litellm_call"), ("llm.twelvelabs_api", "call_twelvelabs_pegasus"),
     ):
+        if not mock_providers and module.startswith("llm."):
+            monkeypatch.delitem(sys.modules, module, raising=False)
+            continue
         stub = ModuleType(module)
         setattr(stub, name, Mock())
         monkeypatch.setitem(sys.modules, module, stub)
@@ -205,7 +209,7 @@ def test_gateway_presets_and_key_reset(monkeypatch):
     reset, = resets
     assert not reset["inputs"] and not reset["backend_fn"]
     assert reset["js"] == "() => ''"
-    call = ns["openai_call"]
+    call = sys.modules["llm.openai_api"].openai_call
     choices = {value for _, value in picker.choices}
     for model in (
         "api-route/gpt-6.1-sol", "opper/claude-sonnet-4-6",
@@ -219,3 +223,38 @@ def test_gateway_presets_and_key_reset(monkeypatch):
     call.reset_mock()
     ns["llm_inference"]("system", "prompt", "transcript", "runcrate-other/model", "")
     call.assert_not_called()
+
+
+def test_local_upload_without_provider_sdks(monkeypatch):
+    import gradio as gr
+
+    providers = {
+        "openai": "deepseek-chat",
+        "dashscope": "qwen-plus",
+        "g4f": "g4f-gpt-3.5-turbo",
+        "twelvelabs": "pegasus1.5",
+    }
+    original_import = builtins.__import__
+
+    def without_providers(name, *args, **kwargs):
+        package = name.partition(".")[0]
+        if package in providers:
+            raise ModuleNotFoundError(f"No module named '{package}'", name=package)
+        return original_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_providers)
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
+    for package, model in providers.items():
+        with pytest.raises(gr.Error) as exc:
+            ns["llm_inference"]("", "prompt", "text", model, "", "example.mp4")
+        assert package in str(exc.value)
+        assert "requirements.txt" in str(exc.value)
+
+
+def test_provider_dependency_errors_remain_visible(monkeypatch):
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    error = ModuleNotFoundError("missing transitive dependency", name="other")
+    sys.modules["llm.twelvelabs_api"].call_twelvelabs_pegasus.side_effect = error
+    with pytest.raises(ModuleNotFoundError) as caught:
+        ns["llm_inference"]("", "prompt", "text", "pegasus1.5", "", "example.mp4")
+    assert caught.value is error

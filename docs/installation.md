@@ -8,6 +8,8 @@
 
 Run commands from the FunClip repository root. Use Python 3.12 for the example below, and keep FunClip separate from existing ASR services. Install a matching PyTorch/torchaudio pair for your platform using the [official PyTorch instructions](https://pytorch.org/get-started/locally/), then install this repository's requirements.
 
+For local transcription, subtitles and text-based clipping, replace the install line below with `python -m pip install -r requirements-local.txt` if the file is present. This skips the optional LLM clients. To enable those clients later, install `requirements.txt` in the same environment and restart FunClip. Model downloads and access to the package index still require a working connection unless cached.
+
 Linux x86-64 CPU example, in a new environment:
 
 ```bash
@@ -121,6 +123,8 @@ For standalone native transcription, use a different virtual environment and the
 ## 中文
 
 ### 先固定一个环境
+
+只做本地转写、字幕和按文本剪辑时，如果源码含有 `requirements-local.txt`，可以将上方依赖安装命令替换为 `python -m pip install -r requirements-local.txt`。以后需要大模型客户端时，在同一环境安装 `requirements.txt` 并重启。未缓存的依赖和权重仍需联网下载，证书报错请按下文排查。
 
 在 FunClip 仓库根目录执行命令。上面的 Linux x86-64 CPU 示例使用 Python 3.12 和独立虚拟环境，先安装匹配的 PyTorch/torchaudio，再安装 `requirements.txt`。GPU、Windows 或 macOS 请按 [PyTorch 官方安装说明](https://pytorch.org/get-started/locally/)选择适合平台的匹配版本，不要直接替换正在运行的生产服务环境。
 

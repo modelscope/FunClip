@@ -17,7 +17,7 @@ def test_installation_entries_use_one_python_environment(filename):
 
 def test_contributor_minimum_matches_application_requirements():
     requirement = next(
-        line for line in (ROOT / "requirements.txt").read_text().splitlines()
+        line for line in (ROOT / "requirements-local.txt").read_text().splitlines()
         if line.startswith("funasr>=")
     )
     assert requirement in (ROOT / "CONTRIBUTING.md").read_text()
@@ -39,3 +39,12 @@ def test_troubleshooting_keeps_tls_and_runtime_boundaries():
             assert "--trusted-host" not in block
             assert "verify=False" not in block
             assert "PIP_TRUSTED_HOST=" not in block
+
+
+def test_full_install_includes_local_clipping():
+    full = (ROOT / "requirements.txt").read_text().splitlines()
+    local = (ROOT / "requirements-local.txt").read_text().splitlines()
+    assert "-r requirements-local.txt" in full
+    for package in ("openai", "dashscope", "g4f", "curl_cffi", "twelvelabs"):
+        assert any(line.startswith(package) for line in full)
+        assert not any(line.startswith(package) for line in local)

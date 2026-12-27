@@ -90,7 +90,7 @@ def test_selected_color_reaches_composited_video_frame():
 def test_pillow_is_an_explicit_runtime_dependency():
     requirements = {
         line.strip().lower()
-        for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        for line in (ROOT / "requirements-local.txt").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.lstrip().startswith("#")
     }
 
