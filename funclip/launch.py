@@ -261,7 +261,8 @@ if __name__ == "__main__":
             return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir, timestamp_list)
     
     # gradio interface
-    theme = gr.Theme.load("funclip/utils/theme.json")
+    theme_path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "utils", "theme.json")
+    theme = gr.Theme.load(theme_path)
     with gr.Blocks(theme=theme) as funclip_service:
         gr.Markdown(top_md_1)
         # gr.Markdown(top_md_2)

@@ -108,7 +108,13 @@ def test_local_upload_and_optional_demo_gallery(monkeypatch, options, expected_s
         )
 
 
-def _load_launcher(monkeypatch, options, *, mock_providers=True):
+def test_launcher_loads_theme_outside_checkout(monkeypatch, tmp_path):
+    _, config, _ = _load_launcher(monkeypatch, ["--no-examples"], cwd=tmp_path)
+    assert config["components"]
+    assert Path.cwd() == tmp_path.resolve()
+
+
+def _load_launcher(monkeypatch, options, *, mock_providers=True, cwd=ROOT):
     monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
     import gradio as gr
 
@@ -140,7 +146,7 @@ def _load_launcher(monkeypatch, options, *, mock_providers=True):
 
     monkeypatch.setattr(gr, "Examples", examples)
     monkeypatch.setattr(gr.Blocks, "launch", launch)
-    monkeypatch.chdir(ROOT)
+    monkeypatch.chdir(cwd)
     monkeypatch.syspath_prepend(str(LAUNCH_PATH.parent))
     monkeypatch.setattr(sys, "argv", [str(LAUNCH_PATH), *options])
     namespace = runpy.run_path(str(LAUNCH_PATH), run_name="__main__")

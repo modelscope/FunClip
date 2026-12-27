@@ -63,6 +63,7 @@ def main():
         port = sock.getsockname()[1]
 
     with (
+        tempfile.TemporaryDirectory() as workdir,
         tempfile.TemporaryDirectory() as uploads,
         httpx.Client(
             base_url=f"http://127.0.0.1:{port}",
@@ -81,9 +82,11 @@ def main():
             NO_PROXY="127.0.0.1,localhost",
             no_proxy="127.0.0.1,localhost",
         )
-        command = [sys.executable, "-u", "funclip/launch.py", "--model", "moss"]
+        # Start outside the checkout, as an IDE or desktop shortcut might.
+        launcher = ROOT / "funclip" / "launch.py"
+        command = [sys.executable, "-u", str(launcher), "--model", "moss"]
         command.extend(["--no-examples", "--port", str(port)])
-        server = subprocess.Popen(command, cwd=ROOT, env=env)
+        server = subprocess.Popen(command, cwd=workdir, env=env)
         try:
             check_ui(server, client, uploads)
         finally:
