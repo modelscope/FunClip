@@ -36,6 +36,8 @@ py -3.12 -m venv .venv
 
 `--help` checks imports and argument parsing without downloading a model or starting a public service. It does not verify transcription or video export. A successful `pip check` only checks declared dependency compatibility, not native-library loading, model downloads or inference.
 
+**Starting from an IDE or desktop shortcut.** Select the same Python interpreter and point it to the full path of `funclip/launch.py`. The launcher loads `utils/theme.json` next to the script. Relative output folders still start from your working directory. If an older checkout reports `FileNotFoundError` for `funclip/utils/theme.json`, set the working directory to the FunClip repository root.
+
 ### Conda Alternative (Linux x86-64 CPU)
 
 Conda is also supported; uv is not required. With Conda already installed, run
@@ -131,6 +133,8 @@ For standalone native transcription, use a different virtual environment and the
 Windows 可以使用上面的完整 `.venv\Scripts\python.exe` 路径，不必修改 PowerShell 执行策略。后续安装、检查和启动都应使用同一个解释器。
 
 `python funclip/launch.py --help` 只检查导入与参数解析，不下载模型、不启动公网服务，也不证明识别或视频导出成功。`pip check` 只检查依赖声明是否兼容，不能代替动态库加载、模型下载或真实推理测试。
+
+**从 IDE 或桌面快捷方式启动。** 选择同一个 Python 解释器，脚本填 `funclip/launch.py` 的绝对路径。程序会从脚本所在目录读取 `utils/theme.json`，相对输出路径仍以启动时的工作目录为准。旧版如提示找不到 `funclip/utils/theme.json`，可把工作目录设为 FunClip 仓库根目录。
 
 ### 使用 Conda（Linux x86-64 CPU）
 
