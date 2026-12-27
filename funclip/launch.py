@@ -15,6 +15,7 @@ from funasr import AutoModel
 from videoclipper import VideoClipper
 from model_selection import create_asr_model as _create_asr_model
 from llm.litellm_api import litellm_call
+from utils.errors import NoAudioTrackError
 from utils.trans_utils import extract_timestamps
 from introduction import top_md_1, top_md_3, top_md_4
 from launch_config import build_launch_kwargs
@@ -114,7 +115,10 @@ if __name__ == "__main__":
         return audio_clipper.recog(audio_input, sd_switch, None, hotwords, output_dir=output_dir)
 
     def video_recog(video_input, sd_switch, hotwords, output_dir):
-        return audio_clipper.video_recog(video_input, sd_switch, hotwords, output_dir=output_dir)
+        try:
+            return audio_clipper.video_recog(video_input, sd_switch, hotwords, output_dir=output_dir)
+        except NoAudioTrackError as error:
+            raise gr.Error(str(error)) from error
 
     def video_clip(dest_text, video_spk_input, start_ost, end_ost, state, output_dir):
         return audio_clipper.video_clip(
