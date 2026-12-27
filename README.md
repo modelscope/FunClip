@@ -74,7 +74,9 @@ python funclip/launch.py --help
 
 Keep this environment on the repository's **Transformers 4.x** requirements. Nano's separate native **Transformers 5.x** quickstart is not an upgrade command for an existing FunClip installation.
 
-For a source archive, open the [latest published release](https://github.com/modelscope/FunClip/releases/latest). Download its numbered `FunClip-*.tar.gz` or `FunClip-*.zip` and `SHA256SUMS` from the **same release**. For SRT clipping, use the current source or an archive tagged v2.3.0 or later. The [2.3.0 notes](docs/releases/v2.3.0.md) include a one-command example with the bundled video. The v2.2.2 archives lack this feature. Model weights are not included.
+Download `FunClip-*.tar.gz` or `FunClip-*.zip` and the matching `SHA256SUMS` from the [latest published release](https://github.com/modelscope/FunClip/releases/latest). Model weights are not included.
+
+**Reusing a saved transcript?** Use [v2.3.1 or later](docs/releases/v2.3.1.md) and keep the original stage 1 folder. Only open saved results from sources you trust. If you already have an SRT, [clip by caption number](docs/releases/v2.3.0.md) with v2.3.0 or later.
 
 For Gradio 4, keep `starlette<1.0` as specified in the requirements. Existing installations should run `python -m pip install -U -r requirements.txt` inside their FunClip environment before restarting.
 
