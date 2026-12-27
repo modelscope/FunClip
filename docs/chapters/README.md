@@ -49,6 +49,24 @@ If your browser cannot decode AAC, run this next to the MP4 and drag in the WAV 
 ffmpeg -n -i chapters.mp4 -vn -ac 1 -ar 16000 funclip-sample.wav
 ```
 
+### Cut an interview by channel / 按声道选择访谈片段
+
+If each microphone was recorded on its own side of a stereo video, open the [left and right caption preview](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo). Drop in your own `interview.mp4`, choose **Channels → Both separately**, transcribe and save `interview-both.srt`. Your video stays on your device. The first transcription downloads about 256 MB. The preview uses one voice alternating between channels.
+
+如果两支麦克风分别录在视频的左右声道，打开[双声道字幕预览](https://funaudiollm-sensevoice-web.static.hf.space/?demo=stereo&lang=zh)，拖入自己的 `interview.mp4`。选择**转写声道 → 左右分别转写**，转写后下载 `interview-both.srt`。视频留在本机，首次转写约需下载 256 MB。预览中是同一个人在左右声道交替说话。
+
+Look for `[L]` or `[R]` in the SRT and copy the cue numbers you want. For example, if cues 1 and 3 are the replies on the left, run this from the repository root with both files there.
+
+在 SRT 中找到带 `[L]` 或 `[R]` 标记的字幕，记下想保留的编号。假设第 1、3 条是左侧的回答，把视频和字幕放到仓库根目录，在该目录运行下面的命令。
+
+```shell
+python funclip/videoclipper.py --stage 2 --file interview.mp4 --srt_file interview-both.srt --keep_cues 1,3 --output_file left.mp4
+```
+
+Open `left.mp4` with `left.srt`. FunClip keeps the video and audio in each selected time range. If the speakers overlap, you'll still hear both voices.
+
+用播放器打开 `left.mp4` 和 `left.srt`。FunClip 保留所选时段的画面和声音。两人同时说话时，成片里仍能听到双方。
+
 ## Cut by transcript / 按识别文字剪辑
 
 After [installation](../installation.md), run both commands from the repository root. The first command transcribes the supplied video with Paraformer and may download models. The second reuses that transcript. The `#` separates the two phrases to keep. No LLM key is needed.
