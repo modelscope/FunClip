@@ -181,3 +181,11 @@ def test_srt_selection_rejects_ambiguous_or_incomplete_cues():
     for selection in ("", "0", "-1", "1,2", "1,", "1-2", "all"):
         with pytest.raises(ValueError):
             select_srt_cues(valid, selection)
+
+
+def test_clip_recovers_the_whole_timed_word_in_short_captions():
+    for text, word in [("save 50% today", "50%"), ("pay $12 now", "$12"), ("we don't know .", "don't")]:
+        times = [[i * 1000, (i + 1) * 1000] for i in range(len(text.split()))]
+        srt, subs, _ = generate_srt_clip([{"text": text, "timestamp": times}], 1, 2)
+        assert subs == [((0.0, 1.0), word)]
+        assert srt.splitlines()[2] == word

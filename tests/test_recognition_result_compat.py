@@ -151,6 +151,51 @@ class TestRecognitionResultCompat(unittest.TestCase):
         self.assertIn("00:00:00,000 --> 00:00:08,000", srt)
         self.assertIn("00:00:08,000 --> 00:00:12,000", srt)
 
+    def test_long_english_sentence_with_an_apostrophe_is_split_into_subtitle_chunks(self):
+        words = "we don't know how many people will use this at home.".split()
+        timestamps = [[i * 1000, (i + 1) * 1000] for i in range(len(words))]
+        sentence = {"text": " ".join(words), "timestamp": timestamps}
+
+        _, srt, state = self._recognize(
+            {"key": "utt", **sentence, "sentence_info": [sentence]}
+        )
+
+        self.assertEqual([s["text"] for s in state["sentences"]], [words[:8], words[8:]])
+        self.assertIn("00:00:00,000 --> 00:00:08,000\nwe don't know how many people will use\n", srt)
+        self.assertIn("00:00:08,000 --> 00:00:11,000\nthis at home.\n", srt)
+
+    def test_timed_percentage_and_price_survive_caption_splitting(self):
+        words = "save 50% today and pay just $12 for every item".split()
+        times = [[i * 1000, (i + 1) * 1000] for i in range(len(words))]
+        _, srt, state = self._recognize({"text": " ".join(words), "timestamp": times})
+        self.assertEqual(state["sentences"][0]["text"], words[:8])
+        self.assertIn("save 50% today and pay just $12 for", srt)
+
+    def test_speaker_offsets_apply_once_per_utterance_across_caption_breaks(self):
+        words = "we don't know how many people will use this at home.".split()
+        for gap in (0, 500):
+            with self.subTest(gap=gap):
+                starts = [1000 * i + (gap if i >= 8 else 0) for i in range(len(words))]
+                times = [[t, t + 1000] for t in starts]
+                sentences = [
+                    {"text": " ".join(words), "timestamp": times, "spk": 5},
+                    {"text": "again", "timestamp": [[13000, 14000]], "spk": 5},
+                ]
+                result = {"text": sentences[0]["text"] + " again", "sentence_info": sentences}
+                clipper = VideoClipper(DummyASRModel(result))
+                clipper.lang = "en"
+                samples = np.linspace(-1, 1, 15 * 16000)
+                _, srt, state = clipper.recog((16000, samples), sd_switch="yes")
+                self.assertEqual(srt.count("spk5:"), 3)
+                for start, end in [(0, 100), (250, 0), (0, 0)]:
+                    audio, _, _ = clipper.clip("", start, end, state, dest_spk="spk5")
+                    expected = np.concatenate([
+                        samples[start * 16:(11000 + gap + end) * 16],
+                        samples[(13000 + start) * 16:(14000 + end) * 16],
+                    ])
+                    np.testing.assert_array_equal(audio[1], expected)
+                self.assertEqual(state["sd_sentences"], sentences)
+
     def test_moss_result_preserves_speaker_segments_without_raw_markup(self):
         clipper = VideoClipper(
             DummyASRModel(
