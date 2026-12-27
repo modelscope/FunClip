@@ -3,6 +3,7 @@
 # Copyright FunASR (https://github.com/alibaba-damo-academy/FunClip). All Rights Reserved.
 #  MIT License  (https://opensource.org/licenses/MIT)
 
+import ast
 import locale
 import os
 import re
@@ -182,10 +183,10 @@ def _read_state_file(path):
 def load_state(output_dir):
     state = {}
     state['recog_res_raw'] = _read_state_file(output_dir+'/recog_res_raw')
-    state['timestamp'] = eval(_read_state_file(output_dir+'/timestamp'))
-    state['sentences'] = eval(_read_state_file(output_dir+'/sentences'))
+    state['timestamp'] = ast.literal_eval(_read_state_file(output_dir+'/timestamp'))
+    state['sentences'] = ast.literal_eval(_read_state_file(output_dir+'/sentences'))
     if os.path.exists(output_dir+'/sd_sentences'):
-        state['sd_sentences'] = eval(_read_state_file(output_dir+'/sd_sentences'))
+        state['sd_sentences'] = ast.literal_eval(_read_state_file(output_dir+'/sd_sentences'))
     return state
 
 def convert_pcm_to_float(data):
