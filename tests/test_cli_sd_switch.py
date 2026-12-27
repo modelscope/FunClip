@@ -51,12 +51,25 @@ def test_existing_ui_case_variants_remain_supported():
     assert _speaker_requested("No") == (False, False)
 
 
+@pytest.mark.parametrize("source", ["talk.wav", "talk.mp4"])
+@pytest.mark.parametrize("partial", [False, True])
+def test_stage_two_requires_recognition_state(tmp_path, source, partial):
+    state_dir = tmp_path / "state"
+    if partial:
+        state_dir.mkdir()
+        (state_dir / "recog_res_raw").write_text("hello", encoding="utf-8")
+    with pytest.raises(SystemExit, match=r"--stage 1.*--output_dir"):
+        main(["--stage", "2", "--file", source, "--output_dir", str(state_dir),
+              "--dest_text", "hello"])
+    assert state_dir.exists() == partial
+
+
 def test_speaker_selection_uses_only_the_latest_recognition(tmp_path, monkeypatch):
     # Exercise both CLI stages with real WAV I/O and a deterministic ASR response.
     source = tmp_path / "talk.wav"
     samples = np.repeat(np.array([2048, -4096], dtype=np.int16), 16000)
     sf.write(source, samples, 16000, subtype="PCM_16")
-    output = tmp_path / "state"
+    output = tmp_path / "nested" / "state"
     args = ["--file", str(source), "--output_dir", str(output)]
 
     def generate(data, *, return_spk_res, **kwargs):
