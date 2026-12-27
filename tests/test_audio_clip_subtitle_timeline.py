@@ -34,6 +34,26 @@ class TestAudioClipSubtitleTimeline(unittest.TestCase):
     def clip(self, *args, **kwargs):
         return VideoClipper(None).clip(*args, state=copy.deepcopy(self.state), **kwargs)
 
+    def test_fractional_milliseconds_use_the_nearest_sample(self):
+        samples = np.arange(32000, dtype=np.float64)
+        times = [[0.1, 500.28], [500.28, 1000.1]]
+        sentences = [
+            {"text": word, "timestamp": [pair], "spk": 0}
+            for word, pair in zip(("hello", "world"), times)
+        ]
+        self.state.update(audio_input=(16000, samples), timestamp=times,
+                          sentences=sentences, sd_sentences=sentences)
+        (_, first), _, _ = self.clip("hello", 0, 0)
+        np.testing.assert_array_equal(first, samples[2:8004])
+        for options in ({"dest_text": "hello#world"}, {"dest_text": None, "dest_spk": "spk0"}):
+            with self.subTest(options=options):
+                (_, audio), _, subtitles = self.clip(start_ost=0, end_ost=0, **options)
+                np.testing.assert_array_equal(audio, samples[2:16002])
+                self.assertEqual(CUE_TIMES.findall(subtitles), [
+                    ("00:00:00,000", "00:00:00,500"),
+                    ("00:00:00,500", "00:00:01,000"),
+                ])
+
     def test_untimed_sentences_do_not_break_clip_subtitles(self):
         first, last = self.state["sentences"]
         for sentence in ({"text": "skip"}, {"text": "skip", "timestamp": None},

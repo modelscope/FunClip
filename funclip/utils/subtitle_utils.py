@@ -132,7 +132,8 @@ def generate_srt(sentence_list):
 
 
 def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0):
-    start, end = int(_milliseconds(start)), int(_milliseconds(end))
+    # Keep sub-millisecond cuts for token selection. SRT formatting truncates later.
+    start, end = float(_milliseconds(start)), float(_milliseconds(end))
     cues = []
     subs = []
 
