@@ -3,6 +3,7 @@ import subprocess
 import sys
 import textwrap
 from pathlib import Path
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,3 +62,23 @@ def test_load_state_reads_files_written_in_the_locale_code_page(tmp_path, monkey
 
     assert state["recog_res_raw"] == text
     assert state["sentences"] == sentences
+
+
+@pytest.mark.parametrize("filename", ["timestamp", "sentences", "sd_sentences"])
+def test_load_state_rejects_executable_state(filename, tmp_path, monkeypatch):
+    from funclip.utils.trans_utils import load_state
+
+    marker = tmp_path / "marker"
+    monkeypatch.setenv("FUNCLIP_MARKER", str(marker))
+    (tmp_path / "recog_res_raw").write_text("hello", encoding="utf-8")
+    (tmp_path / "timestamp").write_text("[[0, 100]]", encoding="utf-8")
+    (tmp_path / "sentences").write_text("[{'text': 'hello', 'timestamp': [[0, 100]]}]", encoding="utf-8")
+    (tmp_path / "sd_sentences").write_text("[{'spk': 0, 'timestamp': [[0, 100]]}]", encoding="utf-8")
+    (tmp_path / filename).write_text(
+        '(__import__("pathlib").Path(__import__("os").environ["FUNCLIP_MARKER"]).touch(), [[0, 100]])[1]',
+        encoding="utf-8",
+    )
+
+    with pytest.raises((ValueError, SyntaxError)):
+        load_state(str(tmp_path))
+    assert not marker.exists()
