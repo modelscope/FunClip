@@ -20,7 +20,7 @@ def select_srt_cues(data, selection):
     timing = re.compile(stamp + r"[ \t]+-->[ \t]+" + stamp)
     cues = {}
     normalized = data.replace("\r\n", "\n").replace("\r", "\n").strip()
-    for block in re.split(r"\n[ \t]*\n", normalized):
+    for block in re.split(r"\n(?:[ \t]*\n)+", normalized):
         lines = block.strip().split("\n")
         if len(lines) < 3 or not re.fullmatch(r"[0-9]+", lines[0].strip()):
             raise ValueError("Expected numbered SRT cues separated by blank lines")

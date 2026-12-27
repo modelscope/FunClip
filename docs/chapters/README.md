@@ -31,9 +31,9 @@ Open `selected.mp4` with `selected.srt`. Card 01 cuts directly to 03. Choose a n
 
 打开 `selected.mp4` 和 `selected.srt`，画面从 01 直接切到 03。若任一文件已存在，请换一个输出文件名。预存字幕的起止时间与仓库自带的 SRT 不同。要复现上表的切点，给两个输入文件名都加上 `docs/chapters/` 前缀。
 
-Each number keeps a whole cue. FunClip retimes and renumbers the captions, preserving text and line breaks. Try `--keep_cues 3,1` to reverse the order.
+Separate numbered cues with one or more blank lines. Each number keeps a whole cue. FunClip retimes and renumbers the captions, preserving text and line breaks. Try `--keep_cues 3,1` to reverse the order.
 
-每个编号保留一整条字幕。FunClip 会重新计算时间和编号，保留文字和换行。用 `--keep_cues 3,1` 可以反过来拼接两句。
+相邻的编号字幕之间可以留一行或多行空行。每个编号保留一整条字幕。FunClip 会重新计算时间和编号，保留文字和换行。用 `--keep_cues 3,1` 可以反过来拼接两句。
 
 ## Generate subtitles in your browser / 在浏览器中生成字幕
 

@@ -167,6 +167,18 @@ def test_srt_selection_uses_ids_and_keeps_the_whole_caption():
     ]
 
 
+def test_srt_selection_accepts_runs_of_blank_lines_between_cues():
+    from funclip.utils.subtitle_utils import select_srt_cues
+
+    first = "1\n00:00:00,000 --> 00:00:00,250\nFirst\n第一句"
+    last = "7\n00:00:00,500 --> 00:00:00,750\nLast"
+    for gap in ("\n\n\n\n", "\n \n\t\n \n", "\r\n" * 5):
+        assert select_srt_cues(first + gap + last, "7,1") == [
+            (500, 750, "Last"),
+            (0, 250, "First\n第一句"),
+        ]
+
+
 def test_srt_selection_rejects_ambiguous_or_incomplete_cues():
     import pytest
     from funclip.utils.subtitle_utils import select_srt_cues
