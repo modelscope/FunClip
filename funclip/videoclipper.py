@@ -65,10 +65,7 @@ def _split_long_sentence(sent):
     normalized["text"] = cleaned_text
     normalized["timestamp"] = timestamp
 
-    tokens = str2list(cleaned_text)
-    if len(tokens) != len(timestamp):
-        # A word such as "don't" has one timestamp but is two tokens above.
-        tokens = cleaned_text.split()
+    tokens = str2list(cleaned_text, len(timestamp))
     if len(timestamp) <= 1 or len(tokens) != len(timestamp):
         return [normalized]
 
@@ -133,11 +130,11 @@ def _normalize_recognition_result(result):
                     _clean_recognition_text(sent.get("text")), words[offset:end], times
                 )
                 sent = dict(sent, timestamp=aligned)
-            sentence_info.extend(_split_long_sentence(sent))
+            sentence_info.append(dict(sent, text=_clean_recognition_text(sent.get("text"))))
             offset = end
 
     if not sentence_info and text and _is_valid_timestamp(timestamp):
-        sentence_info = _split_long_sentence({"text": text, "timestamp": timestamp})
+        sentence_info = [{"text": text, "timestamp": timestamp}]
 
     return text, raw_text, timestamp, sentence_info
 
@@ -225,7 +222,8 @@ class VideoClipper():
             data = librosa.resample(data, orig_sr=sr, target_sr=16000)
             sr = 16000
         state['audio_input'] = (sr, data)
-        if str(sd_switch).lower() == 'yes':
+        with_speakers = str(sd_switch).lower() == 'yes'
+        if with_speakers:
             rec_result = self.funasr_model.generate(data, 
                                                     return_spk_res=True,
                                                     return_raw_text=True, 
@@ -235,9 +233,6 @@ class VideoClipper():
                                                     pred_timestamp=self.lang=='en',
                                                     en_post_proc=self.lang=='en',
                                                     cache={})
-            res_text, raw_text, timestamp, sentence_info = _normalize_recognition_result(rec_result[0])
-            res_srt = generate_srt(sentence_info)
-            state['sd_sentences'] = sentence_info
         else:
             rec_result = self.funasr_model.generate(data, 
                                                     return_spk_res=False, 
@@ -249,9 +244,16 @@ class VideoClipper():
                                                     pred_timestamp=self.lang=='en',
                                                     en_post_proc=self.lang=='en',
                                                     cache={})
-            res_text, raw_text, timestamp, sentence_info = _normalize_recognition_result(rec_result[0])
-            res_srt = generate_srt(sentence_info)
+
+        res_text, raw_text, timestamp, sentences = _normalize_recognition_result(rec_result[0])
+        # Speaker cuts apply offsets once per utterance. A caption break must
+        # never insert another cut or remove a pause inside the utterance.
+        if with_speakers:
+            state['sd_sentences'] = sentences
+        else:
             state.pop('sd_sentences', None)
+        sentence_info = [cue for sent in sentences for cue in _split_long_sentence(sent)]
+        res_srt = generate_srt(sentence_info)
         state['recog_res_raw'] = raw_text
         state['timestamp'] = timestamp
         state['sentences'] = sentence_info

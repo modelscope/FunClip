@@ -63,11 +63,20 @@ def time_convert(ms):
     if len(s) == 1: s = '0' + s
     return "{}:{}:{},{}".format(h, mi, s, tail)
 
-def str2list(text):
+def str2list(text, timestamp_count=None):
     # Unicode \w also matches Han characters. Keep each one aligned with
     # its own timestamp even when it directly follows a word or a number.
     spaced = re.sub(r'([\u4e00-\u9fff])', r' \1 ', text)
-    return re.findall(r'[\w-]+', spaced)
+    tokens = re.findall(r'[\w-]+', spaced)
+    if timestamp_count is not None:
+        # Preserve timed words like "don't", "50%" and "$12" when the
+        # tokenizer changes their content. Keep ordinary punctuation handling.
+        fields = text.split()
+        if len(fields) == timestamp_count:
+            punctuation = "".join(PUNC_LIST)
+            if [word.strip(punctuation) for word in fields] != tokens:
+                return fields
+    return tokens
 
 class Text2SRT():
     def __init__(self, text, timestamp, offset=0):
@@ -140,8 +149,8 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
         if not sent.get('timestamp'):
             continue
         if isinstance(sent['text'], str):
-            tokens = str2list(sent['text'])
             count = len(sent['timestamp'])
+            tokens = str2list(sent['text'], count)
             if len(tokens) != count:
                 # Keep the same timestamp slots as the audio selection.
                 tokens = timestamp_fields(sent['text'], count) or tokens
