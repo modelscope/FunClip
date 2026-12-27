@@ -452,7 +452,7 @@ def get_parser():
         "--output_dir",
         type=str,
         default='./output',
-        help="Output files path",
+        help="Recognition directory created in stage 1 and read in stage 2",
     )
     parser.add_argument(
         "--srt_file", help="UTF-8 SRT for stage 2 video clipping without stage 1")
@@ -590,11 +590,8 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
         state = {'sentences': [], 'srt_cues': cues}
         return _export_cli_video(clipper, file, state, output_file, None, None, 0, 0)
 
-    while output_dir.endswith('/'):
-        output_dir = output_dir[:-1]
-    if not os.path.exists(output_dir):
-        os.mkdir(output_dir)
     if stage == 1:
+        os.makedirs(output_dir, exist_ok=True)
         from funasr import AutoModel
         # Loading cached models should not depend on a PyPI version lookup.
         model_options = {"disable_update": True}
@@ -636,14 +633,19 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
     if stage == 2:
         audio_clipper = VideoClipper(None)
         audio_clipper.lang = lang
-        if mode == 'audio':
+        try:
             state = load_state(output_dir)
+        except (OSError, ValueError, SyntaxError) as error:
+            raise SystemExit(
+                f"Cannot read recognition state in {output_dir}: {error}. "
+                "Run --stage 1 first or point --output_dir to its results."
+            ) from error
+        if mode == 'audio':
             wav, sr = librosa.load(file, sr=16000)
             state['audio_input'] = (sr, wav)
             output = Path(output_file) if output_file is not None else Path(output_dir) / "result.wav"
             _export_cli_audio(audio_clipper, state, output, dest_text, dest_spk, start_ost, end_ost)
         if mode == 'video':
-            state = load_state(output_dir)
             _export_cli_video(audio_clipper, file, state, output_file, dest_text, dest_spk, start_ost, end_ost)
 
 
