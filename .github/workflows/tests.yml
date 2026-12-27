@@ -27,7 +27,7 @@ jobs:
       - name: Install Gradio runtime test dependencies
         run: |
           python -m pip install --disable-pip-version-check \
-            --constraint requirements.txt \
+            --constraint requirements-local.txt \
             pytest==8.3.5 \
             openai \
             "gradio==4.44.1" \

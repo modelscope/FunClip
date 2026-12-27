@@ -64,6 +64,9 @@
 ### Python环境安装
 
 为 FunClip 创建独立的 Python 环境。以下使用 Python 3.12；安装其余依赖前，请先安装适合当前平台且版本匹配的 PyTorch/torchaudio。[安装与排错指南](docs/installation.md#中文)提供 Linux CPU 示例、Windows 激活方式和证书错误的处理顺序。
+
+**只做转写、字幕或按文本剪辑？** 如果源码中有 `requirements-local.txt`，把下方的依赖安装命令换成 `python -m pip install -r requirements-local.txt`，即可跳过可选的大模型客户端。仍需准备识别模型权重。以后要用智能剪辑，在原环境中补装完整依赖即可。
+
 ```shell
 git clone https://github.com/modelscope/FunClip.git
 cd FunClip

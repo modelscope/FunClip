@@ -8,19 +8,57 @@ import os
 import logging
 import argparse
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime
 import gradio as gr
 from funasr import AutoModel
 from videoclipper import VideoClipper
 from model_selection import create_asr_model as _create_asr_model
-from llm.openai_api import openai_call
-from llm.qwen_api import call_qwen_model
-from llm.g4f_openai_api import g4f_openai_call
 from llm.litellm_api import litellm_call
-from llm.twelvelabs_api import call_twelvelabs_pegasus
 from utils.trans_utils import extract_timestamps
 from introduction import top_md_1, top_md_3, top_md_4
 from launch_config import build_launch_kwargs
+
+
+@contextmanager
+def optional_provider(package):
+    try:
+        yield
+    except ModuleNotFoundError as exc:
+        if exc.name != package:
+            raise
+        raise gr.Error(
+            f"This provider needs {package}. Run python -m pip install -r requirements.txt "
+            "in the FunClip environment and restart. Local clipping works without it."
+        ) from exc
+
+
+def call_qwen_model(*args, **kwargs):
+    with optional_provider("dashscope"):
+        from llm.qwen_api import call_qwen_model as call
+
+        return call(*args, **kwargs)
+
+
+def openai_call(*args, **kwargs):
+    with optional_provider("openai"):
+        from llm.openai_api import openai_call as call
+
+        return call(*args, **kwargs)
+
+
+def g4f_openai_call(*args, **kwargs):
+    with optional_provider("g4f"):
+        from llm.g4f_openai_api import g4f_openai_call as call
+
+        return call(*args, **kwargs)
+
+
+def call_twelvelabs_pegasus(*args, **kwargs):
+    with optional_provider("twelvelabs"):
+        from llm.twelvelabs_api import call_twelvelabs_pegasus as call
+
+        return call(*args, **kwargs)
 
 
 def create_asr_model(model_name, lang, auto_model_cls=AutoModel, **kwargs):

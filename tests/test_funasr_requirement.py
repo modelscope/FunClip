@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_funasr_minimum_version_matches_current_model_paths():
-    requirements = (ROOT / "requirements.txt").read_text()
+    requirements = (ROOT / "requirements-local.txt").read_text()
     assert "funasr>=1.4.9" in requirements
     assert "funasr>=1.1.2" not in requirements
     assert "funasr>=1.3.26" not in requirements

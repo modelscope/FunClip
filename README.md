@@ -62,6 +62,9 @@ Select **Load the 9-second sample**, then **Transcribe Speech**. Wait for the ti
 ### Python env install
 
 Use a separate Python environment for FunClip. The commands below use Python 3.12; install a matching PyTorch/torchaudio pair for your platform before the remaining requirements. See the [installation and troubleshooting guide](docs/installation.md#english) for the Linux CPU recipe, Windows activation and certificate errors.
+
+**Only transcribing, adding subtitles or clipping by text?** If your checkout has `requirements-local.txt`, use `python -m pip install -r requirements-local.txt` in place of the full install below. This skips the optional LLM clients. Model weights still need to be available. You can add the full requirements later in the same environment.
+
 ```shell
 git clone https://github.com/modelscope/FunClip.git
 cd FunClip
