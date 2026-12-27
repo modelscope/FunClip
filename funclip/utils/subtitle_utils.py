@@ -72,10 +72,16 @@ def str2list(text, timestamp_count=None):
         # Preserve timed words like "don't", "50%" and "$12" when the
         # tokenizer changes their content. Keep ordinary punctuation handling.
         fields = text.split()
+        punctuation = "".join(PUNC_LIST)
         if len(fields) == timestamp_count:
-            punctuation = "".join(PUNC_LIST)
             if [word.strip(punctuation) for word in fields] != tokens:
                 return fields
+        elif len(tokens) != timestamp_count:
+            # Han characters are timed one by one without spaces: 我觉得 i'm 很好。
+            words = [word.strip(punctuation) for word in spaced.split()]
+            words = [word for word in words if word]
+            if len(words) == timestamp_count:
+                return words
     return tokens
 
 class Text2SRT():
