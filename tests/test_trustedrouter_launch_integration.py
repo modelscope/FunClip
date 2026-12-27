@@ -57,19 +57,18 @@ class TestTrustedRouterLaunchIntegration(unittest.TestCase):
         }
         self.assertIn("trustedrouter", prefixes)
 
-    def test_dropdown_lists_trustedrouter_models(self):
-        string_literals = {
+    def test_dropdown_has_one_preset_and_accepts_other_ids(self):
+        dropdown = next(
             node.value
             for node in ast.walk(self.tree)
-            if isinstance(node, ast.Constant) and isinstance(node.value, str)
-        }
-
-        self.assertIn("trustedrouter/anthropic/claude-sonnet-5.5", string_literals)
-        self.assertIn("trustedrouter/openai/gpt-6.1-sol", string_literals)
-        self.assertIn("trustedrouter/google/gemini-3.5-flash", string_literals)
-        self.assertIn("trustedrouter/deepseek/deepseek-v4-flash", string_literals)
-        self.assertIn("trustedrouter/qwen/qwen3.8-27b", string_literals)
-        self.assertIn("trustedrouter/moonshotai/kimi-k3", string_literals)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "llm_model" for t in node.targets)
+        )
+        options = {kw.arg: ast.literal_eval(kw.value) for kw in dropdown.keywords}
+        presets = [name for name in options["choices"] if name.startswith("trustedrouter/")]
+        self.assertEqual(presets, ["trustedrouter/anthropic/claude-sonnet-5.5"])
+        self.assertTrue(options["allow_custom_value"])
+        self.assertEqual(options["value"], "deepseek-chat")
 
 
 if __name__ == "__main__":

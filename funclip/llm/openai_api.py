@@ -45,10 +45,6 @@ NODECODE_API_BASE = "https://api.nodecode.ai/v1"
 ATLARA_API_BASE = "https://api.atlara.ai/v1"
 MARTLLM_API_BASE = "https://api.martllm.com/v1"
 TRUSTEDROUTER_API_BASE = "https://api.trustedrouter.com/v1"
-TRUSTEDROUTER_DEFAULT_HEADERS = {
-    "HTTP-Referer": "https://github.com/modelscope/FunClip",
-    "X-Title": "FunClip",
-}
 AINESTRA_API_BASE = "https://api.ainestracloud.com/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
@@ -74,9 +70,7 @@ def _resolve_model_config(model):
             raise ValueError(f"Model name is empty after stripping {prefix}/ prefix")
         env, default_url = _GATEWAYS[prefix]
         base_url = os.environ.get(f"{env}_API_BASE", "").strip() or default_url
-        if prefix == "trustedrouter":
-            default_headers = dict(TRUSTEDROUTER_DEFAULT_HEADERS)
-        return model_id, base_url, f"{env}_API_KEY", default_headers
+        return model_id, base_url, f"{env}_API_KEY", None
 
     if model.startswith(ATLASCLOUD_MODEL_PREFIX):
         model = model[len(ATLASCLOUD_MODEL_PREFIX):]

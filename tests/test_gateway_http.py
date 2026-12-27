@@ -50,6 +50,8 @@ def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     for request, base, key in zip(sent, [url, "https://custom.example/v1"], ["provider", "explicit"]):
         assert str(request.url) == base + "/chat/completions"
         assert request.headers["authorization"] == "Bearer " + key
+        assert "HTTP-Referer" not in request.headers
+        assert "X-Title" not in request.headers
         assert json.loads(request.content) == {
             "model": "vendor/AsR",
             "messages": [{"role": "system", "content": "system"}, {"role": "user", "content": "subtitles"}],

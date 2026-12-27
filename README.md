@@ -182,7 +182,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
 
-For TrustedRouter, get a key at https://trustedrouter.com/console/api-keys?utm_source=funclip and use `trustedrouter/<vendor>/<model>` such as `trustedrouter/anthropic/claude-sonnet-5.5`. Any chat model ID from the [public model list](https://api.trustedrouter.com/v1/models) works. IDs that already start with `trustedrouter/` need the prefix twice, for example `trustedrouter/trustedrouter/auto`. FunClip sends its name and repository URL to TrustedRouter as `X-Title` and `HTTP-Referer`.
+For TrustedRouter, select `trustedrouter/anthropic/claude-sonnet-5.5` or enter `trustedrouter/<vendor>/<model>` for another chat model available to your account. For the model ID `trustedrouter/auto`, enter `trustedrouter/trustedrouter/auto`. **LLM Inference** sends the system prompt, user prompt and subtitles to TrustedRouter or the endpoint set by `TRUSTEDROUTER_API_BASE`. This request does not include audio or video files.
 
 For Ainestra, select a model in an [OpenAI protocol group](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment). The presets use single-group keys. For a [multi-group key](https://docs.ainestracloud.com/en/multi-group/overview/), type `ainestra/<route_slug>/<model>` in **LLM Model Name**, using the route from your account. FunClip removes only `ainestra/`. Groups that require `/v1/messages` are incompatible with this client.
 
