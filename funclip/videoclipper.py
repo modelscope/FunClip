@@ -263,7 +263,13 @@ class VideoClipper():
              *, require_match=False):
         # get from state
         audio_input = state['audio_input']
-        sentences = state['sentences']
+        # Snap cue boundaries to the same 16 kHz grid as the selected audio.
+        # Otherwise a word ending just beyond a rounded cut can disappear.
+        sentences = [
+            dict(sent, timestamp=[[round(t * 16) / 16 for t in pair] for pair in sent['timestamp']])
+            if sent.get('timestamp') else sent
+            for sent in state['sentences']
+        ]
         sr, data = audio_input
         data = data.astype(np.float64)
 
@@ -280,8 +286,9 @@ class VideoClipper():
         acc_samples = 0
         next_cue = 1
         for first, last in all_ts:
-            start = min(max(0, first + start_ost * 16), len(data))
-            end = min(max(0, last + end_ost * 16), len(data))
+            # Fractional millisecond timestamps can fall between two samples.
+            start = round(min(max(0, first + start_ost * 16), len(data)))
+            end = round(min(max(0, last + end_ost * 16), len(data)))
             part = data[start:end]
             audio_parts.append(part)
             ranges.append("from {} to {}".format(start / 16000, end / 16000))
