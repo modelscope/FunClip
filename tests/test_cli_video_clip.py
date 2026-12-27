@@ -162,6 +162,31 @@ class CLIClipTests(unittest.TestCase):
             for t, visible in [(0.6, False), (0.9, True), (2.1, False), (2.4, True)]:
                 self.assertEqual(rendered.get_frame(t)[42, 32, 1] > 180, visible, t)
 
+    def test_burned_in_long_captions_stay_inside_the_frame(self):
+        with patch.object(sys, "path", [str(CLI.parent), *sys.path]):
+            from videoclipper import VideoClipper
+        chinese = "今天给大家分享人民日报推荐的八条理由告诉你人为什么要多读书"
+        english = "we wanted to give every person on the team a simple way to look at the data"
+        for lang, text, size in [("zh", chinese, (720, 1280)), ("en", english, (640, 360))]:
+            with self.subTest(lang=lang):
+                clipper = VideoClipper(None)
+                clipper.lang = lang
+                words = list(text) if lang == "zh" else text.split()
+                spans = [[i * 1000 / len(words), (i + 1) * 1000 / len(words)] for i in range(len(words))]
+                with ColorClip(size, color=(0, 0, 0), duration=1) as video:
+                    video.fps = 5
+                    state = {"sentences": [{"text": text, "timestamp": spans}],
+                             "video": video, "video_filename": "input.mp4",
+                             "clip_video_file": str(self.root / f"{lang}.mp4")}
+                    path, _, srt = clipper.video_clip("", 0, 0, state, add_sub=True,
+                                                      timestamp_list=[[0, 1000]])
+                with VideoFileClip(path) as rendered:
+                    lit = (rendered.get_frame(0.5).min(axis=2) > 128).any(axis=0).nonzero()[0]
+                self.assertGreater(lit.min(), size[0] * 0.04)
+                self.assertLess(lit.max(), size[0] * 0.96)
+                # Players wrap the exported file themselves.
+                self.assertEqual(srt.strip().splitlines()[-1], text)
+
     def test_portrait_phone_video_is_not_squashed_to_landscape(self):
         output = self.root / "portrait.mp4"
         for rotation, size in [(90, [48, 64]), (-90, [48, 64]), (180, [64, 48])]:

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 from moviepy.editor import ColorClip, CompositeVideoClip, VideoFileClip
 from moviepy.video.tools.subtitles import SubtitlesClip
-from PIL import ImageFont
+from PIL import ImageDraw, ImageFont
 
 from funclip.subtitle_renderer import DEFAULT_FONT_PATH, make_text_clip
 
@@ -69,6 +69,51 @@ def test_subtitle_renderer_rejects_invalid_font_size():
         except (TypeError, ValueError):
             continue
         raise AssertionError(f"font size {value!r} should be rejected")
+
+
+def _wrapped_lines(monkeypatch, text, max_width, font_size=32):
+    drawn = []
+    draw_text = ImageDraw.ImageDraw.multiline_text
+
+    def record(self, xy, text, *args, **kwargs):
+        drawn.append(text)
+        return draw_text(self, xy, text, *args, **kwargs)
+
+    monkeypatch.setattr(ImageDraw.ImageDraw, "multiline_text", record)
+    clip = make_text_clip(text, FONT_PATH, font_size, "white", max_width=max_width)
+    assert clip.size[0] <= max_width
+    return drawn[0].split("\n")
+
+
+def test_long_subtitles_wrap_inside_the_given_width(monkeypatch):
+    chinese = "今天给大家分享人民日报推荐的八条理由告诉你人为什么要多读书"
+    lines = _wrapped_lines(monkeypatch, chinese, 648)
+    assert len(lines) == 2 and "".join(lines) == chinese
+
+    english = "we wanted to give every person on the team a simple way to look at the data"
+    lines = _wrapped_lines(monkeypatch, english, 648)
+    assert len(lines) > 1 and " ".join(lines) == english
+
+    mixed = "我们用 Transformers 训练了一个新的语音识别模型叫做 Paraformer 效果很好"
+    lines = _wrapped_lines(monkeypatch, mixed, 400)
+    assert "".join(lines).replace(" ", "") == mixed.replace(" ", "")
+    assert sum("Transformers" in line for line in lines) == 1
+    assert sum("Paraformer" in line for line in lines) == 1
+
+
+def test_wrapping_keeps_punctuation_line_breaks_and_short_text(monkeypatch):
+    # Nine characters fit, so a plain cut would start line two with the comma.
+    lines = _wrapped_lines(monkeypatch, "一二三四五六七八九，十", 9 * 32 + 6)
+    assert lines == ["一二三四五六七八", "九，十"]
+    assert _wrapped_lines(monkeypatch, "第一行\n第二行", 648) == ["第一行", "第二行"]
+
+    word = "https://example.com/a/very/long/address"
+    lines = _wrapped_lines(monkeypatch, word, 200)
+    assert len(lines) > 1 and "".join(lines) == word
+
+    plain = make_text_clip("字幕 Test", FONT_PATH, 32, "white")
+    wrapped = make_text_clip("字幕 Test", FONT_PATH, 32, "white", max_width=648)
+    assert np.array_equal(plain.get_frame(0), wrapped.get_frame(0))
 
 
 def test_selected_color_reaches_composited_video_frame():
