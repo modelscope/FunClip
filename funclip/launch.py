@@ -11,6 +11,7 @@ import tempfile
 from contextlib import contextmanager
 from datetime import datetime
 import gradio as gr
+import numpy as np
 from funasr import AutoModel
 from videoclipper import VideoClipper
 from model_selection import create_asr_model as _create_asr_model
@@ -187,6 +188,10 @@ if __name__ == "__main__":
         audio, message, subtitles = audio_clipper.clip(
             dest_text, start_ost, end_ost, state, dest_spk=speaker, output_dir=output_dir,
             timestamp_list=samples, require_match=True)
+        if audio is not None:
+            # Gradio stretches float audio to full volume but keeps 16-bit samples as they are.
+            rate, data = audio
+            audio = rate, np.clip(np.round(data * 32768), -32768, 32767).astype(np.int16)
         return None, audio, message, subtitles
 
     def mix_clip(dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
