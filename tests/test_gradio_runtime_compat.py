@@ -291,3 +291,25 @@ def test_provider_dependency_errors_remain_visible(monkeypatch):
     with pytest.raises(ModuleNotFoundError) as caught:
         ns["llm_inference"]("", "prompt", "text", "pegasus1.5", "", "example.mp4")
     assert caught.value is error
+
+
+def test_rejected_qwen_request_is_explained_on_the_page(monkeypatch):
+    import gradio as gr
+
+    class Response(dict):
+        __getattr__ = dict.__getitem__
+
+    ok = Response(status_code=200, code="", message="",
+                  output={"choices": [{"message": {"content": "1. [00:00:01,000-00:00:02,000]"}}]})
+    rejected = Response(status_code=400, code="InvalidParameter", output=None,
+                        message="Range of input length should be [1, 30000]")
+    dashscope = ModuleType("dashscope")
+    dashscope.Generation = Mock()
+    dashscope.Generation.call.side_effect = [ok, rejected]
+    monkeypatch.setitem(sys.modules, "dashscope", dashscope)
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
+    args = ("system", "prompt", "subtitles", "qwen-plus", "key")
+    assert ns["llm_inference"](*args) == "1. [00:00:01,000-00:00:02,000]"
+    # Gradio only shows the message of gr.Error. Other exceptions read "Error".
+    with pytest.raises(gr.Error, match="InvalidParameter: Range of input length"):
+        ns["llm_inference"](*args)
