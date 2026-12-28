@@ -185,17 +185,20 @@ if __name__ == "__main__":
         if audio_state is not None:
             return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir)
     
-    def video_clip_addsub(dest_text, video_spk_input, start_ost, end_ost, state, output_dir, font_size, font_color):
+    def video_clip_addsub(dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir, font_size, font_color):
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
         else:
             output_dir = os.path.abspath(output_dir)
-        return audio_clipper.video_clip(
-            dest_text, start_ost, end_ost, state, 
-            font_size=font_size, font_color=font_color, 
-            add_sub=True, dest_spk=video_spk_input, output_dir=output_dir
-            )
+        if video_state is not None:
+            clip_video_file, message, clip_srt = audio_clipper.video_clip(
+                dest_text, start_ost, end_ost, video_state,
+                font_size=font_size, font_color=font_color,
+                add_sub=True, dest_spk=video_spk_input, output_dir=output_dir)
+            return clip_video_file, None, message, clip_srt
+        if audio_state is not None:
+            return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir)
         
     def llm_inference(system_content, user_content, srt_text, model, apikey, video_input=None):
         SUPPORT_LLM_PREFIX = [
@@ -421,11 +424,12 @@ if __name__ == "__main__":
                                    video_start_ost, 
                                    video_end_ost, 
                                    video_state, 
+                                   audio_state,
                                    output_dir, 
                                    font_size, 
                                    font_color,
                                    ], 
-                           outputs=[video_output, clip_message, srt_clipped])
+                           outputs=[video_output, audio_output, clip_message, srt_clipped])
         llm_button.click(llm_inference,
                          inputs=[prompt_head, prompt_head2, video_srt_output, llm_model, apikey_input, video_input],
                          outputs=[llm_result])
