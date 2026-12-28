@@ -396,7 +396,9 @@ class VideoClipper():
                     len(srt_parts) + 1, time_convert(elapsed_ms + a),
                     time_convert(elapsed_ms + b), text))
             if add_sub and local_subs:
-                generator = lambda txt: make_text_clip(txt, font_size=font_size, color=font_color)
+                # Subtitles wider than the frame would be cut off on both sides.
+                generator = lambda txt: make_text_clip(
+                    txt, font_size=font_size, color=font_color, max_width=int(video.w * 0.9))
                 subtitles = SubtitlesClip(local_subs, generator)
                 part = CompositeVideoClip([part, subtitles.set_pos(('center', 'bottom'))])
             parts.append(part)
