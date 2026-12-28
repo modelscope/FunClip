@@ -154,7 +154,7 @@ def _load_launcher(monkeypatch, options, *, mock_providers=True, cwd=ROOT):
     return namespace, config, gallery_sizes
 
 
-@pytest.mark.parametrize("callback", ["mix_clip", "AI_clip", "AI_clip_subti"])
+@pytest.mark.parametrize("callback", ["mix_clip", "video_clip_addsub", "AI_clip", "AI_clip_subti"])
 def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch, callback):
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
     state = {"audio_input": (16000, object())}
@@ -173,12 +173,27 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
     ns["audio_clipper"].clip.side_effect = clip
     for valid in (True, False):
         args = ["text" if valid else "", "", 0, 100, None, state, ""]
-        if callback != "mix_clip":
+        if callback == "video_clip_addsub":
+            args += [32, "white"]
+        elif callback != "mix_clip":
             args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "no time range")
         assert ns[callback](*args) == (
             (None, selected, "Selected", "SRT") if valid else (None, None, "No audio selected", "")
         )
-    assert calls == ([None, None] if callback == "mix_clip" else [[[16000, 32000]], []])
+    assert calls == ([[[16000, 32000]], []] if callback.startswith("AI_") else [None, None])
+
+
+def test_every_clip_button_accepts_and_returns_audio(monkeypatch):
+    ns, config, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    for button in ("clip_button", "clip_subti_button", "llm_clip_button", "llm_clip_subti_button"):
+        binding, = (
+            dep for dep in config["dependencies"]
+            if any(i == ns[button]._id and event == "click" for i, event in dep["targets"])
+        )
+        assert ns["audio_state"]._id in binding["inputs"], button
+        assert binding["outputs"] == [
+            ns[name]._id for name in ("video_output", "audio_output", "clip_message", "srt_clipped")
+        ], button
 
 
 @pytest.mark.parametrize("callback", ["mix_recog", "mix_recog_speaker"])
