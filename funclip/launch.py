@@ -38,7 +38,10 @@ def call_qwen_model(*args, **kwargs):
     with optional_provider("dashscope"):
         from llm.qwen_api import call_qwen_model as call
 
-        return call(*args, **kwargs)
+        try:
+            return call(*args, **kwargs)
+        except RuntimeError as error:
+            raise gr.Error(str(error)) from error
 
 
 def openai_call(*args, **kwargs):
