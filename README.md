@@ -185,6 +185,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `gmi/` | `https://api.gmi-serving.com/v1/chat/completions` | `GMI_API_KEY` | `GMI_API_BASE` |
 | `haryai/` | `https://api.haryai.com/v1/chat/completions` | `HARYAI_API_KEY` | `HARYAI_API_BASE` |
 | `infer/` | `https://infer.flow7.org/v1/chat/completions` | `INFER_API_KEY` | `INFER_API_BASE` |
+| `voight/` | `https://gateway.voight.xyz/v1/chat/completions` | `VOIGHT_API_KEY` | `VOIGHT_API_BASE` |
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
 
@@ -195,6 +196,8 @@ For [GMI Cloud](https://docs.gmicloud.ai/quickstart), create an API key and sele
 For [HaryAI](https://haryai.com/en/docs/api), create an API key and select `haryai/deepseek-flash`, or enter `haryai/<model-id>` with another chat model ID from the [HaryAI model list](https://haryai.com/en/docs/api), such as `haryai/claude-sonnet-5-6`. HaryAI is a third-party gateway. **LLM Inference** sends the system prompt, user prompt and subtitles to HaryAI or the endpoint set by `HARYAI_API_BASE`. This request does not include audio or video files.
 
 For [Infer](https://infer.flow7.org/docs), create an API key at https://infer.flow7.org/app#/keys and select `infer/claude-sonnet-5-6:low-cost`, or enter `infer/<model>:<route>` with another chat model ID from the [Infer model list](https://infer.flow7.org/models), such as `infer/gpt-6.3-astra:low-cost`. The part after `:` picks the route (`low-cost`, `balanced`, `stable` or `official`). FunClip removes `infer/`, and Infer accepts the ID without it. Infer is a third-party gateway. **LLM Inference** sends the system prompt, user prompt and subtitles to Infer or the endpoint set by `INFER_API_BASE`. This request does not include audio or video files.
+
+For [Voight](https://docs.voight.xyz/gateway/quickstart), create an API key at https://dashboard.voight.xyz/keys and select `voight/qwen/qwen3.8-27b`, or enter `voight/<vendor>/<model>` with another chat model ID from the [Voight model list](https://voight.xyz/models), such as `voight/z-ai/glm-5.3-flash`. FunClip removes only `voight/`, so the vendor prefix is kept. Voight is a third-party gateway. **LLM Inference** sends the system prompt, user prompt and subtitles to Voight or the endpoint set by `VOIGHT_API_BASE`. This request does not include audio or video files.
 
 For Ainestra, select a model in an [OpenAI protocol group](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment). The presets use single-group keys. For a [multi-group key](https://docs.ainestracloud.com/en/multi-group/overview/), type `ainestra/<route_slug>/<model>` in **LLM Model Name**, using the route from your account. FunClip removes only `ainestra/`. Groups that require `/v1/messages` are incompatible with this client.
 
