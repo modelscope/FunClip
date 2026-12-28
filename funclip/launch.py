@@ -212,7 +212,7 @@ if __name__ == "__main__":
             'litellm', 'qwen', 'gpt', 'g4f', 'moonshot', 'deepseek', 'atlascloud',
             'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus',
             'api-route', 'opper', 'runcrate', 'nodecode', 'atlara', 'ainestra', 'martllm',
-            'trustedrouter', 'gmi', 'haryai',
+            'trustedrouter', 'gmi', 'haryai', 'infer',
         ]
         if model.startswith('litellm/'):
             return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
@@ -228,7 +228,7 @@ if __name__ == "__main__":
         if model.startswith(('gpt', 'moonshot', 'deepseek')) or model.startswith((
             'atlascloud/', 'minimax/', 'orcarouter/', 'cheaperinference/', 'openrouter/',
             'api-route/', 'opper/', 'runcrate/', 'nodecode/', 'atlara/', 'ainestra/', 'martllm/',
-            'trustedrouter/', 'gmi/', 'haryai/',
+            'trustedrouter/', 'gmi/', 'haryai/', 'infer/',
         )):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
@@ -367,6 +367,7 @@ if __name__ == "__main__":
                                              "trustedrouter/anthropic/claude-sonnet-5.5",
                                              "gmi/deepseek-ai/DeepSeek-V4-Flash",
                                              "haryai/deepseek-flash",
+                                             "infer/claude-sonnet-5-6:low-cost",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",

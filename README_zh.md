@@ -187,6 +187,7 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `trustedrouter/` | `https://api.trustedrouter.com/v1/chat/completions` | `TRUSTEDROUTER_API_KEY` | `TRUSTEDROUTER_API_BASE` |
 | `gmi/` | `https://api.gmi-serving.com/v1/chat/completions` | `GMI_API_KEY` | `GMI_API_BASE` |
 | `haryai/` | `https://api.haryai.com/v1/chat/completions` | `HARYAI_API_KEY` | `HARYAI_API_BASE` |
+| `infer/` | `https://infer.flow7.org/v1/chat/completions` | `INFER_API_KEY` | `INFER_API_BASE` |
 
 使用 MartLLM 时，请在 https://martllm.com/dashboard/keys 获取密钥，并使用 `martllm/<vendor>/<model>`，例如 `martllm/deepseek/deepseek-v4.1-flash`。模型目录见 https://martllm.com/models。
 
@@ -195,6 +196,8 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 使用 [GMI Cloud](https://docs.gmicloud.ai/quickstart) 时，请先创建 API 密钥，然后选择 `gmi/deepseek-ai/DeepSeek-V4-Flash`，或按 `gmi/<model-id>` 格式输入 [GMI Cloud 模型列表](https://docs.gmicloud.ai/model-quickstarts/text/overview)中的其他聊天模型 ID，例如 `gmi/zai-org/GLM-5.3`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 GMI Cloud 或 `GMI_API_BASE` 指定的服务。该请求不包含音视频文件。
 
 使用 [HaryAI](https://haryai.com/zh/docs/api) 时，请先创建 API 密钥，然后选择 `haryai/deepseek-flash`，或按 `haryai/<model-id>` 格式输入 [HaryAI 模型列表](https://haryai.com/zh/docs/api)中的其他聊天模型 ID，例如 `haryai/claude-sonnet-5-6`。HaryAI 是第三方网关。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 HaryAI 或 `HARYAI_API_BASE` 指定的服务。该请求不包含音视频文件。
+
+使用 [Infer](https://infer.flow7.org/docs) 时，请先在 https://infer.flow7.org/app#/keys 创建 API 密钥，然后选择 `infer/claude-sonnet-5-6:low-cost`，或按 `infer/<model>:<route>` 格式输入 [Infer 模型列表](https://infer.flow7.org/models)中的其他聊天模型 ID，例如 `infer/gpt-6.3-astra:low-cost`。`:` 后面的部分用于选择线路（`low-cost`、`balanced`、`stable` 或 `official`）。FunClip 会移除 `infer/`，Infer 也接受不带该前缀的 ID。Infer 是第三方网关。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 Infer 或 `INFER_API_BASE` 指定的服务。该请求不包含音视频文件。
 
 使用 Ainestra 时，请选择 [OpenAI 协议分组](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment)中的模型。下拉预设适用于单组密钥。使用[多组密钥](https://docs.ainestracloud.com/en/multi-group/overview/)时，在 **LLM Model Name** 中输入 `ainestra/<route_slug>/<model>`，将路由名和模型名换成账号中的实际值。FunClip 只移除 `ainestra/` 前缀。当前客户端无法调用要求 `/v1/messages` 的分组。
 
