@@ -4,6 +4,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
+from types import ModuleType
 from unittest.mock import Mock, patch
 
 import numpy as np
@@ -11,7 +12,7 @@ from moviepy.editor import AudioClip, ColorClip
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "funclip"))
 from rotated_video import write_rotated_copy
-from videoclipper import VideoClipper
+from videoclipper import VideoClipper, main
 
 
 class RecognitionAudioTests(unittest.TestCase):
@@ -60,6 +61,27 @@ class RecognitionAudioTests(unittest.TestCase):
         out = self.root / "selected output"
         out.mkdir()
         self.check_recognition(out)
+
+    def silent_video(self):
+        path = self.root / "silent.mp4"
+        with ColorClip((32, 24), color=(20, 60, 90), duration=0.5) as clip:
+            clip.write_videofile(str(path), fps=10, codec="libx264", audio=False, logger=None)
+        return path
+
+    def test_video_without_audio_raises_an_ordinary_error(self):
+        # A SystemExit raised in a Gradio worker stops the server for everyone.
+        with self.assertRaisesRegex(Exception, "no audio track"):
+            self.clipper.video_recog(str(self.silent_video()))
+        self.model.generate.assert_not_called()
+
+    def test_cli_reports_a_video_without_audio_and_fails(self):
+        source = self.silent_video()
+        funasr = ModuleType("funasr")
+        funasr.AutoModel = Mock(return_value=self.model)
+        with patch.dict(sys.modules, {"funasr": funasr}):
+            with self.assertRaisesRegex(SystemExit, "no audio track"):
+                main(["--stage", "1", "--file", str(source), "--output_dir", str(self.root / "out")])
+        self.assertEqual(list((self.root / "out").iterdir()), [])
 
     def test_portrait_phone_video_keeps_its_displayed_size(self):
         phone = self.root / "phone.mp4"

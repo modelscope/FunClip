@@ -26,6 +26,7 @@ try:
 except ImportError:
     from subtitle_renderer import make_text_clip
 from utils.subtitle_utils import generate_srt, generate_srt_clip, select_srt_cues, str2list, time_convert
+from utils.errors import NoAudioTrackError
 from utils.argparse_tools import ArgumentParser, get_commandline_args
 from utils.trans_utils import align_digit_timestamps
 from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
@@ -319,8 +320,9 @@ class VideoClipper():
             video = _open_video(video_filename)
             cleanup.callback(video.close)
             if video.audio is None:
-                logging.error("No audio information found.")
-                sys.exit(1)
+                # The web page also runs this. SystemExit would stop its server.
+                raise NoAudioTrackError(
+                    "This video has no audio track, so there is no speech to recognize.")
 
             with tempfile.TemporaryDirectory(prefix="funclip-audio-") as tmp:
                 audio_file = os.path.join(tmp, "audio.wav")
@@ -629,7 +631,10 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
             res_text, res_srt, state = audio_clipper.recog((sr, wav), sd_switch)
         if mode == 'video':
             logging.warning("Recognizing video file: {}".format(file))
-            res_text, res_srt, state = audio_clipper.video_recog(file, sd_switch)
+            try:
+                res_text, res_srt, state = audio_clipper.video_recog(file, sd_switch)
+            except NoAudioTrackError as error:
+                raise SystemExit(str(error)) from error
         total_srt_file = output_dir + '/total.srt'
         with open(total_srt_file, 'w', encoding='utf-8') as fout:
             fout.write(res_srt)

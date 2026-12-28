@@ -181,6 +181,18 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
     assert calls == ([None, None] if callback == "mix_clip" else [[[16000, 32000]], []])
 
 
+@pytest.mark.parametrize("callback", ["mix_recog", "mix_recog_speaker"])
+def test_video_without_audio_is_reported_on_the_page(monkeypatch, callback):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    from utils.errors import NoAudioTrackError
+
+    ns["audio_clipper"].video_recog.side_effect = NoAudioTrackError("no audio track")
+    with pytest.raises(gr.Error, match="no audio track"):
+        ns[callback]("silent.mp4", None, "", "")
+
+
 def test_ai_clip_uses_subtitle_controls_and_keeps_old_defaults(monkeypatch):
     ns, config, _ = _load_launcher(monkeypatch, ["--no-examples"])
     binding, = (
