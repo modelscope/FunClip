@@ -128,7 +128,16 @@ if __name__ == "__main__":
             dest_text, start_ost, end_ost, state, dest_spk=video_spk_input, output_dir=output_dir
             )
 
+    def require_media(video_input, audio_input):
+        if video_input is None and audio_input is None:
+            raise gr.Error("Upload a video or an audio file first.")
+
+    def require_recognition(video_state, audio_state):
+        if video_state is None and audio_state is None:
+            raise gr.Error("Run ASR on a video or an audio file first, then clip.")
+
     def mix_recog(video_input, audio_input, hotwords, output_dir):
+        require_media(video_input, audio_input)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
@@ -149,6 +158,7 @@ if __name__ == "__main__":
             return res_text, res_srt, None, audio_state, text_file, srt_file
     
     def mix_recog_speaker(video_input, audio_input, hotwords, output_dir):
+        require_media(video_input, audio_input)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
@@ -180,6 +190,7 @@ if __name__ == "__main__":
         return None, audio, message, subtitles
 
     def mix_clip(dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
+        require_recognition(video_state, audio_state)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
@@ -193,6 +204,7 @@ if __name__ == "__main__":
             return clip_audio(dest_text, video_spk_input, start_ost, end_ost, audio_state, output_dir)
     
     def video_clip_addsub(dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir, font_size, font_color):
+        require_recognition(video_state, audio_state)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
@@ -239,6 +251,7 @@ if __name__ == "__main__":
                           .format(SUPPORT_LLM_PREFIX))
     
     def AI_clip(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
+        require_recognition(video_state, audio_state)
         timestamp_list = extract_timestamps(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):
@@ -255,6 +268,7 @@ if __name__ == "__main__":
     
     def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state,
                       audio_state, output_dir, font_size=32, font_color="white"):
+        require_recognition(video_state, audio_state)
         timestamp_list = extract_timestamps(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):

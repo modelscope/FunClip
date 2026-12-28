@@ -313,3 +313,26 @@ def test_rejected_qwen_request_is_explained_on_the_page(monkeypatch):
     # Gradio only shows the message of gr.Error. Other exceptions read "Error".
     with pytest.raises(gr.Error, match="InvalidParameter: Range of input length"):
         ns["llm_inference"](*args)
+
+
+@pytest.mark.parametrize("handler", ["mix_recog", "mix_recog_speaker"])
+def test_recognizing_without_media_is_explained_on_the_page(monkeypatch, handler):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    with pytest.raises(gr.Error, match="Upload a video or an audio file"):
+        ns[handler](None, None, "", "")
+
+
+@pytest.mark.parametrize("handler, args", [
+    ("mix_clip", ("text", "", 0, 100, None, None, "")),
+    ("video_clip_addsub", ("text", "", 0, 100, None, None, "", 32, "white")),
+    ("AI_clip", ("", "", "", 0, 100, None, None, "")),
+    ("AI_clip_subti", ("", "", "", 0, 100, None, None, "", 32, "white")),
+])
+def test_clipping_before_recognition_is_explained_on_the_page(monkeypatch, handler, args):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    with pytest.raises(gr.Error, match="Run ASR"):
+        ns[handler](*args)
