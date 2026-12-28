@@ -19,6 +19,19 @@ def test_clip_plan_timestamps_allow_whole_seconds_on_either_side():
     assert extract_timestamps(plan) == [[0, 9500], [3723015, 3725000], [0, 1000]]
 
 
+def test_two_digit_clip_fractions_match_the_same_three_digit_boundaries():
+    plan = "[00:00:00,25-00:00:00,750] [00:00:01,050-00:00:01,10]"
+    ranges = extract_timestamps(plan)
+    assert ranges == [[250, 750], [1050, 1100]]
+
+    samples = np.arange(32000, dtype=np.int16)
+    state = {"audio_input": (16000, samples), "sentences": []}
+    (_, audio), _, _ = VideoClipper(None).clip(
+        "", 0, 0, state, timestamp_list=[[start * 16, end * 16] for start, end in ranges]
+    )
+    np.testing.assert_array_equal(audio, np.concatenate([samples[4000:12000], samples[16800:17600]]))
+
+
 def test_clip_plan_skips_invalid_ranges_without_losing_a_valid_selection():
     plan = (
         "[00:00:09-00:00:07] [00:00:00-00:00:00] "
