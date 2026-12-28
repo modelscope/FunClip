@@ -46,6 +46,16 @@ def test_cli_no_and_default_keep_speaker_diarization_disabled():
     assert _speaker_requested(default.sd_switch) == (False, False)
 
 
+@pytest.mark.parametrize("value, requested", [("yes", True), ("no", False), ("'yes'", True)])
+def test_config_speaker_switch_matches_the_command_line(tmp_path, value, requested):
+    # YAML loads an unquoted yes or no as a boolean.
+    config = tmp_path / "options.yml"
+    config.write_text(f"sd_switch: {value}\n", encoding="utf-8")
+    args = get_parser().parse_args(["--stage", "1", "--file", "talk.wav", "--config", str(config)])
+    assert args.sd_switch == ("yes" if requested else "no")
+    assert _speaker_requested(args.sd_switch) == (requested, requested)
+
+
 def test_existing_ui_case_variants_remain_supported():
     assert _speaker_requested("Yes") == (True, True)
     assert _speaker_requested("No") == (False, False)

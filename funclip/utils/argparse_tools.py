@@ -45,6 +45,9 @@ class ArgumentParser(argparse.ArgumentParser):
                         break
                 else:
                     self.error(f"unrecognized arguments: {key} (from {_args.config})")
+                # YAML loads an unquoted yes or no as a boolean.
+                if isinstance(d[key], bool) and "yes" in (action.choices or ()):
+                    d[key] = "yes" if d[key] else "no"
 
             # NOTE(kamo): Ignore "--config" from a config file
             # NOTE(kamo): Unlike "configargparse", this module doesn't check type.
