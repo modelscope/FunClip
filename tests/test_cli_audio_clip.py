@@ -182,6 +182,21 @@ def test_speaker_labels_take_priority_over_matching_text(recording):
     assert (state / "result.srt").read_text().strip().endswith("early")
 
 
+def test_speaker_selection_skips_untimed_sentences(recording):
+    source, state, samples = recording
+    (state / "sd_sentences").write_text(repr([
+        {"spk": 0, "timestamp": []},
+        {"spk": 1},
+        {"spk": 0, "timestamp": [[1000, 2000]]},
+    ]), encoding="utf-8")
+
+    result = clip(source, state, None, "--dest_spk", "spk0")
+    assert result.returncode == 0, result.stderr
+    exported, _ = sf.read(state / "result.wav", dtype="int16")
+    np.testing.assert_array_equal(exported, samples[16000:])
+    assert (state / "result.srt").read_text(encoding="utf-8").strip().endswith("later")
+
+
 def test_empty_fragments_do_not_discard_a_valid_selection(recording):
     source, state, samples = recording
     result = clip(source, state, "#。#later##")

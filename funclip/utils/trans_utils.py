@@ -144,9 +144,11 @@ def proc_spk(dest_spk, sd_sentences):
     spkid = dest_spk[3:]
     ts = []
     for d in sd_sentences:
+        if str(d['spk']) != spkid or not d.get('timestamp'):
+            continue
         d_start = d['timestamp'][0][0]
         d_end = d['timestamp'][-1][1]
-        if str(d['spk']) == spkid and d_end > d_start:
+        if d_end > d_start:
             ts.append([d_start*16, d_end*16])
     return ts
 
