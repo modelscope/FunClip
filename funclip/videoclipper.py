@@ -147,14 +147,17 @@ def _selection_ranges(dest_text, dest_spk, state):
         if not labelled:
             return None, ("No speaker labels in this recognition result. Select transcript "
                           "text alone or use recognition with speaker labels.")
-        spans = []
-        for speaker in dest_spk.split("#"):
-            spans.extend(proc_spk(speaker.strip(), labelled))
+        spans, missing = [], []
+        for speaker in filter(None, map(str.strip, dest_spk.split("#"))):
+            found = proc_spk(speaker, labelled)
+            spans.extend(found)
+            if not found:
+                missing.append(speaker)
         if not spans:
             return None, "No matching speaker. Choose a speaker ID from this recording."
-        return spans, ""
+        return spans, f" (not found and left out of the clip: {', '.join(missing)})" if missing else ""
 
-    spans, warnings = [], []
+    spans, warnings, missing = [], [], []
     has_text = False
     for index, fragment in enumerate((dest_text or "").split("#"), start=1):
         text, bracket, _ = fragment.partition("[")
@@ -168,6 +171,8 @@ def _selection_ranges(dest_text, dest_spk, state):
             warnings.append("(Bracket detected in dest_text but offset time matching failed)")
         found = proc(state["recog_res_raw"], state["timestamp"], pre_proc(text))
         spans.extend([a + begin * 16, b + end * 16] for a, b in found)
+        if not found:
+            missing.append(f"No.{index}")
         if match and len(found) > 1:
             warnings.append(
                 f"(offsets detected but No.{index} sub-sentence matched to {len(found)} "
@@ -175,6 +180,8 @@ def _selection_ranges(dest_text, dest_spk, state):
             )
     if not has_text:
         return None, "No text or speaker selected. Select transcript text or a speaker ID."
+    if spans and missing:
+        warnings.append(f"(not found and left out of the clip: {', '.join(missing)})")
     return spans, (" " + " ".join(warnings)) if warnings else ""
 
 
@@ -537,7 +544,7 @@ def _export_cli_audio(clipper, state, output, dest_text, dest_spk, start_ost, en
         staged_srt = staged.with_suffix(".srt")
         staged_srt.write_text(srt, encoding="utf-8")
         _publish_clip_pair(output, subtitle, staged, staged_srt, exclusive=True)
-    logging.info("Clipping Log: %s", message)
+    logging.warning("Clipping Log: %s", message)
     logging.warning("Saved clipped audio to %s and subtitles to %s", output, subtitle)
 
 

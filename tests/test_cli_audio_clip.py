@@ -120,6 +120,24 @@ def test_missing_selection_explains_what_to_supply(recording, query):
     assert not (state / "result.wav").exists() and not (state / "result.srt").exists()
 
 
+@pytest.mark.parametrize("text, speaker, missing", [
+    ("early#latre#later", None, "No.2"), (None, "spk0#spk7#", "spk7"),
+    ("early#later", None, None), (None, "spk0#spk1", None),
+])
+def test_partly_matched_selection_names_what_was_left_out(recording, text, speaker, missing):
+    source, state, _ = recording
+    (state / "sd_sentences").write_text(repr([
+        {"spk": 0, "timestamp": [[0, 1000]]}, {"spk": 1, "timestamp": [[1000, 2000]]},
+    ]), encoding="utf-8")
+    result = clip(source, state, text, *(["--dest_spk", speaker] if speaker else []))
+    assert result.returncode == 0, result.stderr
+    assert "periods found" in result.stderr
+    if missing:
+        assert f"(not found and left out of the clip: {missing})" in result.stderr
+    else:
+        assert "left out" not in result.stderr
+
+
 @pytest.mark.parametrize("query", [None, "later"])
 def test_speaker_request_without_labels_never_exports_matching_text(recording, query):
     source, state, _ = recording
