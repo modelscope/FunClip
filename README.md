@@ -273,6 +273,8 @@ python funclip/videoclipper.py --stage 1 --file talk.wav --output_dir ./talk-sta
 python funclip/videoclipper.py --stage 2 --file talk.wav --output_dir ./talk-state --dest_spk spk0 --output_file ./talk-state/speaker.wav
 ```
 
+You can also set speaker detection with `--config options.yml`. Save the file as UTF-8 with a YAML mapping such as `sd_switch: yes`. An explicit `--sd_switch` on the command line takes precedence.
+
 If a short interview has two speakers but both turns show `spk0`, add `--preset_spk_num 2` to the stage 1 command with `--sd_switch yes`. Omit the count for automatic detection. Check the IDs in `total.srt` before clipping. A count helps clustering, but one sentence spanning both voices can still have a single label.
 
 If stage 1 ran without speaker labels, rerun it with `--sd_switch yes`. Running stage 1 again with the default `no` clears the previous speaker selection data. Use a separate directory for each recording.

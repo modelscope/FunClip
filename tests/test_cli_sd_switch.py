@@ -56,6 +56,31 @@ def test_config_speaker_switch_matches_the_command_line(tmp_path, value, request
     assert _speaker_requested(args.sd_switch) == (requested, requested)
 
 
+@pytest.mark.parametrize("content", [
+    b"sd_switch: [yes", b"- sd_switch: yes", b"", b"\xff", None,
+    b"sd_switch: 2025-02-31",
+])
+def test_invalid_config_reports_the_path_as_a_cli_error(tmp_path, capsys, content):
+    config = tmp_path / "speaker options.yml"
+    if content is None:
+        config.mkdir()
+    else:
+        config.write_bytes(content)
+
+    with pytest.raises(SystemExit) as exc:
+        get_parser().parse_args(["--stage", "1", "--file", "talk.wav", "--config", str(config)])
+    assert exc.value.code == 2
+    assert str(config) in capsys.readouterr().err
+
+
+def test_overlong_config_path_reports_a_cli_error(tmp_path, capsys):
+    config = tmp_path / ("x" * 300 + ".yml")
+    with pytest.raises(SystemExit) as exc:
+        get_parser().parse_args(["--stage", "1", "--file", "talk.wav", "--config", str(config)])
+    assert exc.value.code == 2
+    assert str(config) in capsys.readouterr().err
+
+
 def test_existing_ui_case_variants_remain_supported():
     assert _speaker_requested("Yes") == (True, True)
     assert _speaker_requested("No") == (False, False)
