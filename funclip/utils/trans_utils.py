@@ -19,6 +19,9 @@ def pre_proc(text):
     res = ''
     for i in range(len(text)):
         if text[i] in PUNC_LIST:
+            # Keep decimal points so selecting 1.25 does not also clip 125.
+            if text[i] == "." and 0 < i < len(text) - 1 and text[i - 1].isdecimal() and text[i + 1].isdecimal():
+                res += text[i]
             continue
         if '\u4e00' <= text[i] <= '\u9fff':
             if len(res) and res[-1] != " ":
