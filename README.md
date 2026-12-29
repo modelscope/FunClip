@@ -248,6 +248,8 @@ For this **stage-2 video** command, exit code 0 means both `./output/res.mp4` an
 
 For mixed-language subtitles such as `AI模型`, if the saved timing has separate entries for `AI`, `模` and `型`, clipping the last two entries keeps `模型` in the SRT even without a space after `AI`.
 
+When selecting transcript text, a period between digits is part of the number. For example, `--dest_text "1.25"` skips occurrences of `125`.
+
 Portrait video from a phone is often stored as landscape frames with a rotation flag. The exported clip is written upright at the size a player shows, for example 1080x1920, and carries no rotation flag.
 
 FunClip skips captions whose end time is at or before their start time in the exported SRT. This leaves the selected media and the timing of later captions unchanged.
