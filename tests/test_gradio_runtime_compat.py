@@ -7,7 +7,9 @@ import runpy
 import sys
 from types import ModuleType
 from unittest.mock import Mock
+import wave
 
+import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,7 +160,7 @@ def _load_launcher(monkeypatch, options, *, mock_providers=True, cwd=ROOT):
 def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch, callback):
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
     state = {"audio_input": (16000, object())}
-    selected = (16000, object())
+    selected = (16000, np.array([0.25]))
     calls = []
 
     def clip(text, start, end, audio_state, dest_spk=None, output_dir=None,
@@ -177,10 +179,26 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
             args += [32, "white"]
         elif callback != "mix_clip":
             args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "no time range")
-        assert ns[callback](*args) == (
-            (None, selected, "Selected", "SRT") if valid else (None, None, "No audio selected", "")
-        )
+        video, audio, message, srt = ns[callback](*args)
+        assert video is None
+        assert (message, srt) == (("Selected", "SRT") if valid else ("No audio selected", ""))
+        assert (audio is not None) == valid
     assert calls == ([[[16000, 32000]], []] if callback.startswith("AI_") else [None, None])
+
+
+@pytest.mark.parametrize("samples, expected", [
+    ([-1638 / 32768, 0, 1 / 32768, 1638 / 32768], [-1638, 0, 1, 1638]),
+    ([0, 0], [0, 0]),
+    ([-1.5, 0.5, 1.5], [-32768, 16384, 32767]),  # Resampling can overshoot full scale.
+])
+def test_clipped_audio_keeps_the_volume_of_the_recording(monkeypatch, samples, expected):
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    ns["audio_clipper"].clip.return_value = ((16000, np.array(samples)), "Selected", "SRT")
+    _, audio, _, _ = ns["mix_clip"]("text", "", 0, 0, None, {}, "")
+    with wave.open(ns["audio_output"].postprocess(audio).path) as saved:
+        assert saved.getframerate() == 16000
+        written = np.frombuffer(saved.readframes(saved.getnframes()), dtype=np.int16)
+    np.testing.assert_array_equal(written, expected)
 
 
 def test_every_clip_button_accepts_and_returns_audio(monkeypatch):
