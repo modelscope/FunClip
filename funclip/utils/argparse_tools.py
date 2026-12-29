@@ -34,10 +34,13 @@ class ArgumentParser(argparse.ArgumentParser):
             if not Path(_args.config).exists():
                 self.error(f"No such file: {_args.config}")
 
-            with open(_args.config, "r", encoding="utf-8") as f:
-                d = yaml.safe_load(f)
+            try:
+                with open(_args.config, "r", encoding="utf-8") as f:
+                    d = yaml.safe_load(f)
+            except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+                self.error(f"Cannot read --config {_args.config}: {error}")
             if not isinstance(d, dict):
-                self.error("Config file has non dict value: {_args.config}")
+                self.error(f"Expected a YAML mapping in --config {_args.config}")
 
             for key in d:
                 for action in self._actions:
