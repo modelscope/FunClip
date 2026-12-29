@@ -187,6 +187,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `infer/` | `https://infer.flow7.org/v1/chat/completions` | `INFER_API_KEY` | `INFER_API_BASE` |
 | `voight/` | `https://gateway.voight.xyz/v1/chat/completions` | `VOIGHT_API_KEY` | `VOIGHT_API_BASE` |
 | `atmorouter/` | `https://atmorouter.dev/v1/chat/completions` | `ATMOROUTER_API_KEY` | `ATMOROUTER_API_BASE` |
+| `gutsverse/` | `https://api.gutsverse.com/v1/chat/completions` | `GUTSVERSE_API_KEY` | `GUTSVERSE_API_BASE` |
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
 
@@ -201,6 +202,8 @@ For [Infer](https://infer.flow7.org/docs), create an API key at https://infer.fl
 For [Voight](https://docs.voight.xyz/gateway/quickstart), create an API key at https://dashboard.voight.xyz/keys and select `voight/qwen/qwen3.8-27b`, or enter `voight/<vendor>/<model>` with another chat model ID from the [Voight model list](https://voight.xyz/models), such as `voight/z-ai/glm-5.3-flash`. FunClip removes only `voight/`, so the vendor prefix is kept. Voight is a third-party gateway. **LLM Inference** sends the system prompt, user prompt and subtitles to Voight or the endpoint set by `VOIGHT_API_BASE`. This request does not include audio or video files.
 
 AtmoRouter is a prepaid, OpenAI-compatible gateway. Follow the [AtmoRouter docs](https://atmorouter.dev/docs) to get an API key. Select `atmorouter/zai/glm-5.4` or enter `atmorouter/<route>/<model>` using a chat model ID from the [AtmoRouter model list](https://atmorouter.dev/v1/models), such as `atmorouter/ds/deepseek-flash`. FunClip removes only `atmorouter/`, so `zai/glm-5.4` reaches the gateway. **LLM Inference** sends the system prompt, user prompt and subtitles to AtmoRouter or the endpoint set by `ATMOROUTER_API_BASE`.
+
+[Guts Verse](https://gutsverse.com/docs) is a hosted, OpenAI-compatible API gateway to many models. Create an API key at https://gutsverse.com/console, then select `gutsverse/deepseek-v4.1-flash` or enter `gutsverse/<model>` using a chat model ID from the [Guts Verse model list](https://api.gutsverse.com/v1/models), such as `gutsverse/glm-5.4`. FunClip removes only `gutsverse/`. **LLM Inference** sends the system prompt, user prompt and subtitles to Guts Verse or the endpoint set by `GUTSVERSE_API_BASE`. Guts Verse forwards them to the provider that serves the selected model. This request does not include audio or video files.
 
 For Ainestra, select a model in an [OpenAI protocol group](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment). The presets use single-group keys. For a [multi-group key](https://docs.ainestracloud.com/en/multi-group/overview/), type `ainestra/<route_slug>/<model>` in **LLM Model Name**, using the route from your account. FunClip removes only `ainestra/`. Groups that require `/v1/messages` are incompatible with this client.
 
