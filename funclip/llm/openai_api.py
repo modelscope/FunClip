@@ -50,6 +50,7 @@ GMI_API_BASE = "https://api.gmi-serving.com/v1"
 HARYAI_API_BASE = "https://api.haryai.com/v1"
 INFER_API_BASE = "https://infer.flow7.org/v1"
 VOIGHT_API_BASE = "https://gateway.voight.xyz/v1"
+ATMOROUTER_API_BASE = "https://atmorouter.dev/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
     "opper": ("OPPER", OPPER_API_BASE),
@@ -63,6 +64,7 @@ _GATEWAYS = {
     "haryai": ("HARYAI", HARYAI_API_BASE),
     "infer": ("INFER", INFER_API_BASE),
     "voight": ("VOIGHT", VOIGHT_API_BASE),
+    "atmorouter": ("ATMOROUTER", ATMOROUTER_API_BASE),
 }
 
 
