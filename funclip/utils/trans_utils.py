@@ -215,7 +215,8 @@ def convert_pcm_to_float(data):
 def convert_time_to_millis(time_str):
     clock, _, millis = time_str.partition(",")
     hours, minutes, seconds = map(int, clock.split(":"))
-    return (hours * 3600 + minutes * 60 + seconds) * 1000 + int(millis or 0)
+    # A two-digit fraction is in hundredths: ,25 and ,250 are the same instant.
+    return (hours * 3600 + minutes * 60 + seconds) * 1000 + int(millis.ljust(3, "0"))
 
 
 # Some clip plans omit the comma and milliseconds at whole-second boundaries.
