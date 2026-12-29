@@ -4,7 +4,6 @@
 #  MIT License  (https://opensource.org/licenses/MIT)
 
 import argparse
-from pathlib import Path
 
 import yaml
 import sys
@@ -31,13 +30,12 @@ class ArgumentParser(argparse.ArgumentParser):
         # Once parsing for setting from "--config"
         _args, _ = super().parse_known_args(args, namespace)
         if _args.config is not None:
-            if not Path(_args.config).exists():
-                self.error(f"No such file: {_args.config}")
-
             try:
                 with open(_args.config, "r", encoding="utf-8") as f:
                     d = yaml.safe_load(f)
-            except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
+            except FileNotFoundError:
+                self.error(f"No such file: {_args.config}")
+            except (OSError, ValueError, yaml.YAMLError) as error:
                 self.error(f"Cannot read --config {_args.config}: {error}")
             if not isinstance(d, dict):
                 self.error(f"Expected a YAML mapping in --config {_args.config}")
