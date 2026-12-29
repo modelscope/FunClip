@@ -190,6 +190,7 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `infer/` | `https://infer.flow7.org/v1/chat/completions` | `INFER_API_KEY` | `INFER_API_BASE` |
 | `voight/` | `https://gateway.voight.xyz/v1/chat/completions` | `VOIGHT_API_KEY` | `VOIGHT_API_BASE` |
 | `atmorouter/` | `https://atmorouter.dev/v1/chat/completions` | `ATMOROUTER_API_KEY` | `ATMOROUTER_API_BASE` |
+| `gutsverse/` | `https://api.gutsverse.com/v1/chat/completions` | `GUTSVERSE_API_KEY` | `GUTSVERSE_API_BASE` |
 
 使用 MartLLM 时，请在 https://martllm.com/dashboard/keys 获取密钥，并使用 `martllm/<vendor>/<model>`，例如 `martllm/deepseek/deepseek-v4.1-flash`。模型目录见 https://martllm.com/models。
 
@@ -204,6 +205,8 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 使用 [Voight](https://docs.voight.xyz/gateway/quickstart) 时，请先在 https://dashboard.voight.xyz/keys 创建 API 密钥，然后选择 `voight/qwen/qwen3.8-27b`，或按 `voight/<vendor>/<model>` 格式输入 [Voight 模型列表](https://voight.xyz/models)中的其他聊天模型 ID，例如 `voight/z-ai/glm-5.3-flash`。FunClip 只移除 `voight/`，厂商前缀会保留。Voight 是第三方网关。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 Voight 或 `VOIGHT_API_BASE` 指定的服务。该请求不包含音视频文件。
 
 AtmoRouter 是兼容 OpenAI 的预付费网关。请参照 [AtmoRouter 文档](https://atmorouter.dev/docs)获取 API 密钥，然后选择 `atmorouter/zai/glm-5.4`，或按 `atmorouter/<route>/<model>` 格式输入 [AtmoRouter 模型列表](https://atmorouter.dev/v1/models)中的聊天模型 ID，例如 `atmorouter/ds/deepseek-flash`。FunClip 只移除 `atmorouter/`，因此网关收到的模型 ID 为 `zai/glm-5.4`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 AtmoRouter 或 `ATMOROUTER_API_BASE` 指定的服务。
+
+[Guts Verse](https://gutsverse.com/docs) 是兼容 OpenAI 的托管 API 网关，可调用多种模型。请先在 https://gutsverse.com/console 创建 API 密钥，然后选择 `gutsverse/deepseek-v4.1-flash`，或按 `gutsverse/<model>` 格式输入 [Guts Verse 模型列表](https://api.gutsverse.com/v1/models)中的聊天模型 ID，例如 `gutsverse/glm-5.4`。FunClip 只移除 `gutsverse/`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 Guts Verse 或 `GUTSVERSE_API_BASE` 指定的服务。Guts Verse 会将这些内容转发给提供所选模型的服务商。该请求不包含音视频文件。
 
 使用 Ainestra 时，请选择 [OpenAI 协议分组](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment)中的模型。下拉预设适用于单组密钥。使用[多组密钥](https://docs.ainestracloud.com/en/multi-group/overview/)时，在 **LLM Model Name** 中输入 `ainestra/<route_slug>/<model>`，将路由名和模型名换成账号中的实际值。FunClip 只移除 `ainestra/` 前缀。当前客户端无法调用要求 `/v1/messages` 的分组。
 
