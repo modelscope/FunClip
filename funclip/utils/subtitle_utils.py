@@ -3,7 +3,9 @@
 # Copyright FunASR (https://github.com/alibaba-damo-academy/FunClip). All Rights Reserved.
 #  MIT License  (https://opensource.org/licenses/MIT)
 import re
+from bisect import bisect_left, bisect_right
 from decimal import Decimal
+from itertools import accumulate
 
 from .trans_utils import PUNC_LIST, timestamp_fields
 
@@ -147,6 +149,26 @@ def generate_srt(sentence_list):
     return "".join(cues)
 
 
+class SubtitleIndex:
+    """Bound the sentence scan for each cut without reordering speaker turns."""
+
+    def __init__(self, sentences):
+        self.sentences = [s for s in sentences if s.get("timestamp")]
+        # A long turn can overlap shorter ones, and saved turns may arrive
+        # out of order. Only skip a prefix if every sentence in it has ended,
+        # or a suffix if every sentence in it starts after the cut.
+        ends = (s["timestamp"][-1][1] for s in self.sentences)
+        starts = (s["timestamp"][0][0] for s in reversed(self.sentences))
+        self.latest_end = list(accumulate(ends, max))
+        self.earliest_start = list(accumulate(starts, min))
+        self.earliest_start.reverse()
+
+    def candidates(self, start, end):
+        first = bisect_right(self.latest_end, start)
+        stop = bisect_left(self.earliest_start, end)
+        return self.sentences[first:stop]
+
+
 def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0):
     # Keep sub-millisecond cuts for token selection. SRT formatting truncates later.
     start, end = float(_milliseconds(start)), float(_milliseconds(end))
@@ -162,8 +184,11 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
             cues.append("{}\n{}".format(begin_index + len(cues) + 1, cue))
             subs.append((t2s.time(time_acc_ost), t2s.text()))
 
-    for _, sent in enumerate(sentence_list):
-        if not sent.get('timestamp'):
+    if isinstance(sentence_list, SubtitleIndex):
+        sentence_list = sentence_list.candidates(start, end)
+    for sent in sentence_list:
+        times = sent.get('timestamp')
+        if not times or times[-1][1] <= start or times[0][0] >= end:
             continue
         if isinstance(sent['text'], str):
             count = len(sent['timestamp'])
@@ -172,12 +197,6 @@ def generate_srt_clip(sentence_list, start, end, begin_index=0, time_acc_ost=0.0
                 # Keep the same timestamp slots as the audio selection.
                 tokens = timestamp_fields(sent['text'], count) or tokens
             sent = dict(sent, text=tokens)
-        if sent['timestamp'][-1][1] <= start:
-            # print("CASE0")
-            continue
-        if sent['timestamp'][0][0] >= end:
-            # print("CASE4")
-            break
         # parts in between
         if (sent['timestamp'][-1][1] <= end and sent['timestamp'][0][0] > start) or (sent['timestamp'][-1][1] == end and sent['timestamp'][0][0] == start):
             # print("CASE1"); import pdb; pdb.set_trace()

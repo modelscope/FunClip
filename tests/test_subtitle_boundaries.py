@@ -1,4 +1,16 @@
-from funclip.utils.subtitle_utils import generate_srt, generate_srt_clip
+from funclip.utils.subtitle_utils import SubtitleIndex, generate_srt, generate_srt_clip
+
+
+def test_subtitle_index_keeps_overlapping_turns_and_bounds_the_scan():
+    long_turn = {"text": "a b", "timestamp": [[0, 1000], [1000, 2000]]}
+    short_turn = {"text": "c", "timestamp": [[250, 500]]}
+    later = {"text": "d", "timestamp": [[2000, 3000]]}
+    sentences = [long_turn, {"text": "untimed"}, short_turn, later]
+    index = SubtitleIndex(sentences)
+    assert index.candidates(1000, 2000) == [long_turn, short_turn]
+    assert index.candidates(2000, 3000) == [later]
+    for start, end in [(1, 2), (0, 1), (2, 3), (0.5, 2), (3, 4)]:
+        assert generate_srt_clip(index, start, end) == generate_srt_clip(sentences, start, end)
 
 
 def test_word_ending_at_exact_clip_boundary_is_included():

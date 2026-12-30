@@ -67,6 +67,18 @@ class TestAudioClipSubtitleTimeline(unittest.TestCase):
                     "2", "00:00:01,000 --> 00:00:02,000", "world",
                 ])
 
+    def test_reordered_cuts_keep_captions_from_out_of_order_speaker_turns(self):
+        self.state["sentences"].reverse()
+        (_, audio), _, subtitles = self.clip(
+            None, 0, 0, timestamp_list=[[64000, 80000], [16000, 32000], [64000, 80000]]
+        )
+        self.assertEqual(len(audio), 48000)
+        self.assertEqual(subtitles.strip().splitlines(), [
+            "1", "00:00:00,000 --> 00:00:01,000", "world", "",
+            "2", "00:00:01,000 --> 00:00:02,000", "hello", "",
+            "3", "00:00:02,000 --> 00:00:03,000", "world",
+        ])
+
     def test_second_region_subtitle_starts_after_the_first_region(self):
         (rate, audio), _, subtitles = self.clip("hello#world", 0, 0)
 

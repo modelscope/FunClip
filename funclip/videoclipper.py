@@ -25,7 +25,9 @@ try:
     from .subtitle_renderer import make_text_clip
 except ImportError:
     from subtitle_renderer import make_text_clip
-from utils.subtitle_utils import generate_srt, generate_srt_clip, select_srt_cues, str2list, time_convert
+from utils.subtitle_utils import (
+    SubtitleIndex, generate_srt, generate_srt_clip, select_srt_cues, str2list, time_convert,
+)
 from utils.errors import NoAudioTrackError
 from utils.argparse_tools import ArgumentParser, get_commandline_args
 from utils.trans_utils import align_digit_timestamps
@@ -288,6 +290,8 @@ class VideoClipper():
                 return None, log_append, ""
         else:
             all_ts = timestamp_list
+        if isinstance(all_ts, (list, tuple)) and len(all_ts) > 1:
+            sentences = SubtitleIndex(sentences)
         audio_parts, srt_parts, ranges = [], [], []
         # Count the samples actually appended after clamping, including empty
         # slices, so later subtitle offsets do not drift with float addition.
@@ -379,6 +383,8 @@ class VideoClipper():
         duration_ms = video.duration * 1000
         if self.lang == 'en' and isinstance(sentences, str):
             sentences = sentences.split()
+        if srt_cues is None and len(all_ts) > 1:
+            sentences = SubtitleIndex(sentences)
         for index, (first, last) in enumerate(all_ts):
             match_start, match_end = first / 16, last / 16
             start = max(0, match_start + start_ost)
