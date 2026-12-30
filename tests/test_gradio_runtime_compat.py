@@ -168,7 +168,7 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
         assert require_match and audio_state is state
         assert (start, end, dest_spk, output_dir) == (0, 100, "", None)
         calls.append(timestamp_list)
-        if timestamp_list == [] or (timestamp_list is None and not text):
+        if timestamp_list == [[960000, 976000]] or (timestamp_list is None and not text):
             return None, "No audio selected", ""
         return selected, "Selected", "SRT"
 
@@ -178,12 +178,13 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
         if callback == "video_clip_addsub":
             args += [32, "white"]
         elif callback != "mix_clip":
-            args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "no time range")
+            # A range after the end of the recording selects nothing.
+            args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "[00:01:00,000-00:01:01,000]")
         video, audio, message, srt = ns[callback](*args)
         assert video is None
         assert (message, srt) == (("Selected", "SRT") if valid else ("No audio selected", ""))
         assert (audio is not None) == valid
-    assert calls == ([[[16000, 32000]], []] if callback.startswith("AI_") else [None, None])
+    assert calls == ([[[16000, 32000]], [[960000, 976000]]] if callback.startswith("AI_") else [None, None])
 
 
 @pytest.mark.parametrize("samples, expected", [
@@ -400,3 +401,14 @@ def test_clipping_before_recognition_is_explained_on_the_page(monkeypatch, handl
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
     with pytest.raises(gr.Error, match="Run ASR"):
         ns[handler](*args)
+
+
+@pytest.mark.parametrize("callback", ["AI_clip", "AI_clip_subti"])
+@pytest.mark.parametrize("states", [(object(), None), (None, object())])
+@pytest.mark.parametrize("plan", [None, "", "I would keep the opening."])
+def test_llm_result_without_time_ranges_is_explained_on_the_page(monkeypatch, callback, states, plan):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    with pytest.raises(gr.Error, match="no time range"):
+        ns[callback](plan, "", "", 0, 100, *states, "")

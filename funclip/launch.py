@@ -145,6 +145,13 @@ if __name__ == "__main__":
         if video_state is None and audio_state is None:
             raise gr.Error("Run ASR on a video or an audio file first, then clip.")
 
+    def require_time_ranges(LLM_res):
+        ranges = extract_timestamps(LLM_res or "")
+        if not ranges:
+            raise gr.Error("The LLM result has no time range to clip. Run LLM Inference first, "
+                           "or enter one such as [00:00:01,000-00:00:05,500].")
+        return ranges
+
     def mix_recog(video_input, audio_input, hotwords, output_dir):
         require_media(video_input, audio_input)
         output_dir = output_dir.strip()
@@ -269,7 +276,7 @@ if __name__ == "__main__":
     
     def AI_clip(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         require_recognition(video_state, audio_state)
-        timestamp_list = extract_timestamps(LLM_res)
+        timestamp_list = require_time_ranges(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
@@ -286,7 +293,7 @@ if __name__ == "__main__":
     def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state,
                       audio_state, output_dir, font_size=32, font_color="white"):
         require_recognition(video_state, audio_state)
-        timestamp_list = extract_timestamps(LLM_res)
+        timestamp_list = require_time_ranges(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
