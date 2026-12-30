@@ -230,7 +230,7 @@ if __name__ == "__main__":
             'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus',
             'api-route', 'opper', 'runcrate', 'nodecode', 'atlara', 'ainestra', 'martllm',
             'trustedrouter', 'gmi', 'haryai', 'infer', 'voight', 'atmorouter',
-            'gutsverse',
+            'gutsverse', 'llmhub',
         ]
         if model.startswith('litellm/'):
             return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
@@ -247,7 +247,7 @@ if __name__ == "__main__":
             'atlascloud/', 'minimax/', 'orcarouter/', 'cheaperinference/', 'openrouter/',
             'api-route/', 'opper/', 'runcrate/', 'nodecode/', 'atlara/', 'ainestra/', 'martllm/',
             'trustedrouter/', 'gmi/', 'haryai/', 'infer/', 'voight/', 'atmorouter/',
-            'gutsverse/',
+            'gutsverse/', 'llmhub/',
         )):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
@@ -392,6 +392,7 @@ if __name__ == "__main__":
                                              "voight/qwen/qwen3.8-27b",
                                              "atmorouter/zai/glm-5.4",
                                              "gutsverse/deepseek-v4.1-flash",
+                                             "llmhub/qwen4-max",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",
