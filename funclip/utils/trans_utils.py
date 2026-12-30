@@ -116,29 +116,42 @@ def _whole_span(layout, start, end):
     return first, last
 
 
-def proc(raw_text, timestamp, dest_text, lang='zh'):
-    query = _matching_tokens(dest_text)
-    if not query or not timestamp:
-        return []
-    tokens = _matching_tokens(raw_text)
-    layouts = list(_timestamp_layouts(raw_text, tokens, len(timestamp)))
-    if not layouts:
-        return []
+class TranscriptMatcher:
+    """Share normalized tokens and timestamp layouts across one clip selection."""
 
-    matches = []
-    start = 0
-    while start <= len(tokens) - len(query):
-        end = start + len(query)
-        if tokens[start] == query[0] and tokens[start:end] == query:
-            # If more than one layout fits, both boundaries must agree.
-            spans = {_whole_span(layout, start, end) for layout in layouts}
-            if len(spans) == 1 and None not in spans:
-                first, last = spans.pop()
-                matches.append([timestamp[first][0] * 16, timestamp[last][1] * 16])
-                start = end  # Never append overlapping source audio twice.
-                continue
-        start += 1
-    return matches
+    def __init__(self, raw_text, timestamp):
+        self.timestamp = timestamp
+        self.tokens = _matching_tokens(raw_text) if timestamp else []
+        self.layouts = list(_timestamp_layouts(raw_text, self.tokens, len(timestamp))) if timestamp else []
+
+    def find(self, dest_text):
+        query = _matching_tokens(dest_text)
+        if not query or not self.layouts:
+            return []
+
+        matches = []
+        start = 0
+        limit = len(self.tokens) - len(query) + 1
+        while start < limit:
+            try:
+                start = self.tokens.index(query[0], start, limit)
+            except ValueError:
+                break
+            end = start + len(query)
+            if self.tokens[start:end] == query:
+                # If more than one layout fits, both boundaries must agree.
+                spans = {_whole_span(layout, start, end) for layout in self.layouts}
+                if len(spans) == 1 and None not in spans:
+                    first, last = spans.pop()
+                    matches.append([self.timestamp[first][0] * 16, self.timestamp[last][1] * 16])
+                    start = end  # Never append overlapping source audio twice.
+                    continue
+            start += 1
+        return matches
+
+
+def proc(raw_text, timestamp, dest_text, lang='zh'):
+    return TranscriptMatcher(raw_text, timestamp).find(dest_text)
 
 
 def proc_spk(dest_spk, sd_sentences):
