@@ -1,6 +1,8 @@
 import logging
 import os
 
+from .errors import UserFacingError
+
 
 def _import_litellm():
     try:
@@ -28,7 +30,7 @@ def litellm_call(apikey,
         model = model[len("litellm/"):]
 
     if not model:
-        raise ValueError("Model name is empty after stripping litellm/ prefix")
+        raise UserFacingError("Model name is empty after stripping litellm/ prefix")
 
     messages = []
     if system_content is not None and len(system_content.strip()):

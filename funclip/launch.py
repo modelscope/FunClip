@@ -15,7 +15,7 @@ import numpy as np
 from funasr import AutoModel
 from videoclipper import VideoClipper
 from model_selection import create_asr_model as _create_asr_model
-from llm.litellm_api import litellm_call
+from llm.errors import UserFacingError
 from utils.errors import NoAudioTrackError
 from utils.trans_utils import extract_timestamps
 from introduction import top_md_1, top_md_3, top_md_4
@@ -26,23 +26,40 @@ from launch_config import build_launch_kwargs
 def optional_provider(package):
     try:
         yield
+    except UserFacingError as exc:
+        raise gr.Error(str(exc)) from exc
     except ModuleNotFoundError as exc:
         if exc.name != package:
             raise
+        if package == "litellm":
+            raise gr.Error(
+                "This model needs the optional 'litellm' package. Check the FunClip "
+                "environment or select a model without the 'litellm/' prefix."
+            ) from exc
         raise gr.Error(
             f"This provider needs {package}. Run python -m pip install -r requirements.txt "
             "in the FunClip environment and restart. Local clipping works without it."
         ) from exc
+    except Exception as exc:
+        # SDK messages can quote keys, hosts and request details. Keep them in the server log.
+        status = getattr(exc, "status_code", None)
+        reason = f"HTTP {status}" if isinstance(status, int) else type(exc).__name__
+        raise gr.Error(f"The LLM request failed ({reason}). Check the API key and model name. "
+                       "The server log has the details.") from exc
 
 
 def call_qwen_model(*args, **kwargs):
     with optional_provider("dashscope"):
         from llm.qwen_api import call_qwen_model as call
 
-        try:
-            return call(*args, **kwargs)
-        except RuntimeError as error:
-            raise gr.Error(str(error)) from error
+        return call(*args, **kwargs)
+
+
+def litellm_call(*args, **kwargs):
+    with optional_provider("litellm"):
+        from llm.litellm_api import litellm_call as call
+
+        return call(*args, **kwargs)
 
 
 def openai_call(*args, **kwargs):
@@ -136,6 +153,13 @@ if __name__ == "__main__":
     def require_recognition(video_state, audio_state):
         if video_state is None and audio_state is None:
             raise gr.Error("Run ASR on a video or an audio file first, then clip.")
+
+    def require_time_ranges(LLM_res):
+        ranges = extract_timestamps(LLM_res or "")
+        if not ranges:
+            raise gr.Error("The LLM result has no time range to clip. Run LLM Inference first, "
+                           "or enter one such as [00:00:01,000-00:00:05,500].")
+        return ranges
 
     def mix_recog(video_input, audio_input, hotwords, output_dir):
         require_media(video_input, audio_input)
@@ -232,8 +256,6 @@ if __name__ == "__main__":
             'trustedrouter', 'gmi', 'haryai', 'infer', 'voight', 'atmorouter',
             'gutsverse', 'llmhub',
         ]
-        if model.startswith('litellm/'):
-            return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith('pegasus'):
             # TwelveLabs Pegasus reasons over the actual video (visuals + audio)
             # rather than the ASR transcript, so it needs the video source.
@@ -241,6 +263,10 @@ if __name__ == "__main__":
                 logging.error("Pegasus requires a video input; please upload a video first.")
                 return "Please upload a video before running Pegasus inference."
             return call_twelvelabs_pegasus(apikey, video_input, model=model, prompt=system_content)
+        if not (srt_text or "").strip():
+            raise gr.Error("There are no subtitles to send. Run ASR on a video or an audio file with speech first.")
+        if model.startswith('litellm/'):
+            return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith('qwen'):
             return call_qwen_model(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith(('gpt', 'moonshot', 'deepseek')) or model.startswith((
@@ -254,12 +280,12 @@ if __name__ == "__main__":
             model = "-".join(model.split('-')[1:])
             return g4f_openai_call(model, user_content+'\n'+srt_text, system_content)
         else:
-            logging.error("LLM name error, only {} are supported as LLM name prefix."
-                          .format(SUPPORT_LLM_PREFIX))
+            raise gr.Error("Unknown LLM model name {}. Choose one from the list or use a supported provider: {}."
+                           .format(model, ", ".join(SUPPORT_LLM_PREFIX)))
     
     def AI_clip(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         require_recognition(video_state, audio_state)
-        timestamp_list = extract_timestamps(LLM_res)
+        timestamp_list = require_time_ranges(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None
@@ -276,7 +302,7 @@ if __name__ == "__main__":
     def AI_clip_subti(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state,
                       audio_state, output_dir, font_size=32, font_color="white"):
         require_recognition(video_state, audio_state)
-        timestamp_list = extract_timestamps(LLM_res)
+        timestamp_list = require_time_ranges(LLM_res)
         output_dir = output_dir.strip()
         if not len(output_dir):
             output_dir = None

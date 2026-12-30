@@ -434,16 +434,15 @@ class VideoClipper():
             message = "{} periods found in the audio: ".format(len(parts)) + ", ".join(ranges) + log_append
             logging.warning("Concating...")
             video_clip = concatenate_videoclips(parts) if len(parts) > 1 else parts[0]
+            clip_base = clip_video_file[:-4]
             if output_dir is not None:
                 os.makedirs(output_dir, exist_ok=True)
-                _, file_with_extension = os.path.split(clip_video_file)
-                clip_video_file_name, _ = os.path.splitext(file_with_extension)
-                print(output_dir, clip_video_file)
-                clip_video_file = os.path.join(output_dir, "{}_no{}.mp4".format(clip_video_file_name, self.GLOBAL_COUNT))
-                temp_audio_file = os.path.join(output_dir, "{}_tempaudio_no{}.mp4".format(clip_video_file_name, self.GLOBAL_COUNT))
-            else:
-                clip_video_file = clip_video_file[:-4] + '_no{}.mp4'.format(self.GLOBAL_COUNT)
-                temp_audio_file = clip_video_file[:-4] + '_tempaudio_no{}.mp4'.format(self.GLOBAL_COUNT)
+                clip_base = os.path.join(output_dir, os.path.basename(clip_base))
+            # The count restarts with the page. Keep clips saved by an earlier run.
+            while os.path.exists("{}_no{}.mp4".format(clip_base, self.GLOBAL_COUNT)):
+                self.GLOBAL_COUNT += 1
+            clip_video_file = "{}_no{}.mp4".format(clip_base, self.GLOBAL_COUNT)
+            temp_audio_file = "{}_tempaudio_no{}.mp4".format(clip_base, self.GLOBAL_COUNT)
             video_clip.write_videofile(clip_video_file, audio_codec="aac", temp_audiofile=temp_audio_file)
             self.GLOBAL_COUNT += 1
         else:

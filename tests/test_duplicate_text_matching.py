@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import numpy as np
@@ -110,6 +111,29 @@ class TestDuplicateTextMatching(unittest.TestCase):
         self.assertIsNotNone(output_path)
         self.assertEqual(video.subclip_calls, [(0.0, 0.2)])
         self.assertIn("1 periods found", message)
+
+    def test_new_session_does_not_replace_earlier_clips(self):
+        for use_output_dir in (True, False):
+            with self.subTest(use_output_dir=use_output_dir), TemporaryDirectory() as tmp:
+                earlier = Path(tmp) / "talk_clip_no0.mp4"
+                earlier.write_bytes(b"earlier")
+                # The counter starts at zero again whenever the web page restarts.
+                clipper = VideoClipper(None)
+                clipper.lang = "zh"
+                state = {
+                    "recog_res_raw": self.raw_text,
+                    "timestamp": self.timestamps,
+                    "sentences": [],
+                    "video": DummyVideo(),
+                    "clip_video_file": "talk_clip.mp4" if use_output_dir else str(Path(tmp) / "talk_clip.mp4"),
+                    "video_filename": "talk.mp4",
+                }
+
+                output_path, _, _ = clipper.video_clip(
+                    "其他", 0, 0, state, output_dir=tmp if use_output_dir else None)
+
+                self.assertEqual(Path(output_path), Path(tmp) / "talk_clip_no1.mp4")
+                self.assertEqual(earlier.read_bytes(), b"earlier")
 
     def test_video_clip_returns_no_output_when_text_does_not_match(self):
         clipper = VideoClipper(None)

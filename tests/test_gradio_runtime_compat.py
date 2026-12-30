@@ -168,7 +168,7 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
         assert require_match and audio_state is state
         assert (start, end, dest_spk, output_dir) == (0, 100, "", None)
         calls.append(timestamp_list)
-        if timestamp_list == [] or (timestamp_list is None and not text):
+        if timestamp_list == [[960000, 976000]] or (timestamp_list is None and not text):
             return None, "No audio selected", ""
         return selected, "Selected", "SRT"
 
@@ -178,12 +178,13 @@ def test_audio_callbacks_clear_empty_results_and_use_sample_indices(monkeypatch,
         if callback == "video_clip_addsub":
             args += [32, "white"]
         elif callback != "mix_clip":
-            args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "no time range")
+            # A range after the end of the recording selects nothing.
+            args.insert(0, "[00:00:01,000-00:00:02,000]" if valid else "[00:01:00,000-00:01:01,000]")
         video, audio, message, srt = ns[callback](*args)
         assert video is None
         assert (message, srt) == (("Selected", "SRT") if valid else ("No audio selected", ""))
         assert (audio is not None) == valid
-    assert calls == ([[[16000, 32000]], []] if callback.startswith("AI_") else [None, None])
+    assert calls == ([[[16000, 32000]], [[960000, 976000]]] if callback.startswith("AI_") else [None, None])
 
 
 @pytest.mark.parametrize("samples, expected", [
@@ -271,9 +272,76 @@ def test_gateway_presets_and_key_reset(monkeypatch):
         call.reset_mock()
         ns["llm_inference"]("system", "prompt", "transcript", model, "test-key")
         call.assert_called_once_with("test-key", model, "prompt\ntranscript", "system")
-    call.reset_mock()
-    ns["llm_inference"]("system", "prompt", "transcript", "runcrate-other/model", "")
-    call.assert_not_called()
+
+
+def test_unknown_model_name_is_explained_on_the_page(monkeypatch):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    with pytest.raises(gr.Error, match="runcrate-other/model.*runcrate"):
+        ns["llm_inference"]("system", "prompt", "transcript", "runcrate-other/model", "")
+    sys.modules["llm.openai_api"].openai_call.assert_not_called()
+
+
+@pytest.mark.parametrize("module, name, model", [
+    ("llm.openai_api", "openai_call", "deepseek-chat"),
+    ("llm.qwen_api", "call_qwen_model", "qwen-plus"),
+    ("llm.g4f_openai_api", "g4f_openai_call", "g4f-gpt-3.5-turbo"),
+    ("llm.twelvelabs_api", "call_twelvelabs_pegasus", "pegasus1.5"),
+    ("llm.litellm_api", "litellm_call", "litellm/openai/gpt-4o"),
+])
+def test_provider_failure_is_explained_without_sdk_details(monkeypatch, module, name, model):
+    import gradio as gr
+    import httpx
+    import openai
+
+    private = "sk-private at gateway.internal"
+    response = httpx.Response(401, request=httpx.Request("POST", "https://gateway.internal"))
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    for error, reason in (
+        (openai.AuthenticationError(private, response=response, body=None), "HTTP 401"),
+        # requests.InvalidHeader is a ValueError that quotes the authorization header.
+        (ValueError(private), "ValueError"),
+    ):
+        getattr(sys.modules[module], name).side_effect = error
+        with pytest.raises(gr.Error) as caught:
+            ns["llm_inference"]("system", "prompt", "transcript", model, "", "example.mp4")
+        assert f"LLM request failed ({reason})" in str(caught.value)
+        assert "private" not in str(caught.value) and "internal" not in str(caught.value)
+        assert caught.value.__cause__ is error  # The server log keeps the details.
+
+
+@pytest.mark.parametrize("model, key, message", [
+    ("deepseek-chat", "", "set DEEPSEEK_API_KEY"),
+    ("gpt-5.6-terra", "", "Enter an OpenAI API key"),
+    ("moonshot-v1-8k", "", "Enter a Moonshot API key"),
+    ("openrouter/", "key", "Model name is empty"),
+    ("litellm/openai/gpt-4o", "", "optional 'litellm' package"),
+])
+def test_provider_setup_problems_are_explained_on_the_page(monkeypatch, model, key, message):
+    import gradio as gr
+
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+    monkeypatch.setitem(sys.modules, "litellm", None)
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
+    with pytest.raises(gr.Error, match=message):
+        ns["llm_inference"]("system", "prompt", "transcript", model, key)
+
+
+@pytest.mark.parametrize("subtitles", [None, "", " \n"])
+def test_llm_inference_without_subtitles_sends_no_request(monkeypatch, subtitles):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    for model in ("deepseek-chat", "qwen-plus", "litellm/openai/gpt-4o"):
+        with pytest.raises(gr.Error, match="no subtitles"):
+            ns["llm_inference"]("system", "prompt", subtitles, model, "key")
+    for module, name in (("openai_api", "openai_call"), ("qwen_api", "call_qwen_model"),
+                         ("litellm_api", "litellm_call")):
+        getattr(sys.modules[f"llm.{module}"], name).assert_not_called()
+    # Pegasus watches the video itself.
+    ns["llm_inference"]("system", "prompt", subtitles, "pegasus1.5", "key", "example.mp4")
+    sys.modules["llm.twelvelabs_api"].call_twelvelabs_pegasus.assert_called_once()
 
 
 def test_local_upload_without_provider_sdks(monkeypatch):
@@ -311,6 +379,18 @@ def test_provider_dependency_errors_remain_visible(monkeypatch):
     assert caught.value is error
 
 
+def test_litellm_module_error_does_not_show_provider_details(monkeypatch):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    sys.modules["llm.litellm_api"].litellm_call.side_effect = ModuleNotFoundError(
+        "private provider detail", name="litellm"
+    )
+    with pytest.raises(gr.Error, match="optional 'litellm' package") as caught:
+        ns["llm_inference"]("", "prompt", "text", "litellm/openai/gpt-4o", "")
+    assert "private" not in str(caught.value)
+
+
 def test_rejected_qwen_request_is_explained_on_the_page(monkeypatch):
     import gradio as gr
 
@@ -320,17 +400,23 @@ def test_rejected_qwen_request_is_explained_on_the_page(monkeypatch):
     ok = Response(status_code=200, code="", message="",
                   output={"choices": [{"message": {"content": "1. [00:00:01,000-00:00:02,000]"}}]})
     rejected = Response(status_code=400, code="InvalidParameter", output=None,
-                        message="Range of input length should be [1, 30000]")
+                        message="Range of input length should be [1, 30000] (private detail)")
+    denied = Response(status_code=403, code="private-code", output=None, message="private detail")
     dashscope = ModuleType("dashscope")
     dashscope.Generation = Mock()
-    dashscope.Generation.call.side_effect = [ok, rejected]
+    dashscope.Generation.call.side_effect = [ok, rejected, denied]
     monkeypatch.setitem(sys.modules, "dashscope", dashscope)
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
     args = ("system", "prompt", "subtitles", "qwen-plus", "key")
     assert ns["llm_inference"](*args) == "1. [00:00:01,000-00:00:02,000]"
     # Gradio only shows the message of gr.Error. Other exceptions read "Error".
-    with pytest.raises(gr.Error, match="InvalidParameter: Range of input length"):
+    with pytest.raises(gr.Error, match="InvalidParameter: Range of input length") as caught:
         ns["llm_inference"](*args)
+    assert "Shorten" in str(caught.value)
+    assert "private" not in str(caught.value)
+    with pytest.raises(gr.Error, match="Qwen request failed") as caught:
+        ns["llm_inference"](*args)
+    assert "private" not in str(caught.value)
 
 
 @pytest.mark.parametrize("handler", ["mix_recog", "mix_recog_speaker"])
@@ -354,3 +440,14 @@ def test_clipping_before_recognition_is_explained_on_the_page(monkeypatch, handl
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
     with pytest.raises(gr.Error, match="Run ASR"):
         ns[handler](*args)
+
+
+@pytest.mark.parametrize("callback", ["AI_clip", "AI_clip_subti"])
+@pytest.mark.parametrize("states", [(object(), None), (None, object())])
+@pytest.mark.parametrize("plan", [None, "", "I would keep the opening."])
+def test_llm_result_without_time_ranges_is_explained_on_the_page(monkeypatch, callback, states, plan):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    with pytest.raises(gr.Error, match="no time range"):
+        ns[callback](plan, "", "", 0, 100, *states, "")

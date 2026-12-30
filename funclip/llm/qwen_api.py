@@ -1,6 +1,8 @@
 import dashscope
 from dashscope import Generation
 
+from .errors import UserFacingError
+
 
 def call_qwen_model(key=None, 
                     model="qwen_plus", 
@@ -22,9 +24,15 @@ def call_qwen_model(key=None,
                                 stream=False, # 设置输出方式为流式输出
                                 incremental_output=False  # 增量式流式输出
                                 )
-    print(responses)
     if responses.status_code != 200:
-        raise RuntimeError(f"Qwen request failed. {responses.code}: {responses.message}")
+        # Provider responses can include details that should not reach the page.
+        if (responses.code == "InvalidParameter"
+                and str(responses.message).startswith("Range of input length")):
+            raise UserFacingError(
+                "Qwen request failed. InvalidParameter: Range of input length exceeded. "
+                "Shorten the subtitles or prompt and try again."
+            )
+        raise UserFacingError("Qwen request failed. Check the API key and model name, then try again.")
     return responses['output']['choices'][0]['message']['content']
 
 
