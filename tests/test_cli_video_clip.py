@@ -246,6 +246,22 @@ class CLIClipTests(unittest.TestCase):
             "4\n00:00:02,500 --> 00:00:03,000\nsecond",
         ])
 
+    def test_out_of_order_turns_follow_the_rendered_video(self):
+        output = self.root / "reordered.mp4"
+        proc = self.clip(self.root / "state", ["red", "blue"], "blue#red#blue",
+                         "--lang", "en", "--output_file", output,
+                         sentences=[{"text": "blue", "timestamp": [[1000, 2000]]},
+                                    {"text": "red", "timestamp": [[0, 1000]]}])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with VideoFileClip(str(output)) as rendered:
+            channels = [rendered.get_frame(t)[0, 0].argmax() for t in (0.5, 1.5, 2.5)]
+            self.assertEqual(channels, [2, 0, 2])
+        self.assertEqual(output.with_suffix(".srt").read_text(encoding="utf-8").strip().split("\n\n"), [
+            "1\n00:00:00,000 --> 00:00:01,000\nblue",
+            "2\n00:00:01,000 --> 00:00:02,000\nred",
+            "3\n00:00:02,000 --> 00:00:03,000\nblue",
+        ])
+
     def test_burn_in_with_no_cues_keeps_both_selected_ranges(self):
         with patch.object(sys, "path", [str(CLI.parent), *sys.path]):
             from videoclipper import VideoClipper
