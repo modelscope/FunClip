@@ -52,6 +52,7 @@ INFER_API_BASE = "https://infer.flow7.org/v1"
 VOIGHT_API_BASE = "https://gateway.voight.xyz/v1"
 ATMOROUTER_API_BASE = "https://atmorouter.dev/v1"
 GUTSVERSE_API_BASE = "https://api.gutsverse.com/v1"
+LLMHUB_API_BASE = "https://api.llmhub.com.cn/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
     "opper": ("OPPER", OPPER_API_BASE),
@@ -67,6 +68,7 @@ _GATEWAYS = {
     "voight": ("VOIGHT", VOIGHT_API_BASE),
     "atmorouter": ("ATMOROUTER", ATMOROUTER_API_BASE),
     "gutsverse": ("GUTSVERSE", GUTSVERSE_API_BASE),
+    "llmhub": ("LLMHUB", LLMHUB_API_BASE),
 }
 
 

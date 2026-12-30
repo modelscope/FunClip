@@ -23,6 +23,7 @@ from funclip.llm import openai_api
     ("voight", "VOIGHT", "https://gateway.voight.xyz/v1"),
     ("atmorouter", "ATMOROUTER", "https://atmorouter.dev/v1"),
     ("gutsverse", "GUTSVERSE", "https://api.gutsverse.com/v1"),
+    ("llmhub", "LLMHUB", "https://api.llmhub.com.cn/v1"),
 ])
 def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     sent = []
