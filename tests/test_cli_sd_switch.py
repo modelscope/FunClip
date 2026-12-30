@@ -136,6 +136,29 @@ def test_speaker_selection_uses_only_the_latest_recognition(tmp_path, monkeypatc
     assert not stale.exists() and not stale.with_suffix(".srt").exists()
 
 
+def test_invalid_config_switch_cannot_erase_saved_speaker_labels(tmp_path, monkeypatch, capsys):
+    source = tmp_path / "talk.wav"
+    sf.write(source, np.zeros(1600), 16000)
+    config = tmp_path / "options.yml"
+    config.write_text("sd_switch: yse\n", encoding="utf-8")
+    labels = tmp_path / "sd_sentences"
+    labels.write_text("[{'spk': 1, 'timestamp': [[0, 100]]}]", encoding="utf-8")
+    saved = labels.read_bytes()
+    monkeypatch.setitem(sys.modules, "funasr", SimpleNamespace(AutoModel=lambda **kw: RecorderASR()))
+    args = ["--stage", "1", "--file", str(source), "--output_dir", str(tmp_path),
+            "--config", str(config)]
+
+    with pytest.raises(SystemExit) as exc:
+        main(args)
+    assert exc.value.code == 2
+    assert "--sd_switch" in capsys.readouterr().err
+    assert labels.read_bytes() == saved
+
+    # An explicit switch still takes precedence over the bad default.
+    main([*args, "--sd_switch", "no"])
+    assert not labels.exists()
+
+
 def test_disabled_switch_clears_labels_in_reused_state():
     clipper = VideoClipper(RecorderASR())
     clipper.lang = "zh"

@@ -269,6 +269,7 @@ python funclip/videoclipper.py --stage 2 --file talk.wav --output_dir ./talk-sta
 ```
 
 也可以用 `--config options.yml` 开启说话人识别。请将文件保存为 UTF-8 编码，按 YAML 键值对格式写入 `sd_switch: yes`。如果同时在命令行指定了 `--sd_switch`，则以命令行参数为准。
+如果最终采用的值无效，第一阶段会在加载模型或覆盖已保存的说话人标签之前停止。
 
 如果短访谈中两个人都被标成了 `spk0`，可以在第一阶段的 `--sd_switch yes` 后加上 `--preset_spk_num 2`。不填人数时自动判断。剪辑前先核对 `total.srt` 中的编号。指定人数会帮助聚类，但如果两人的发言被合成了一句话，这句话仍可能只有一个标签。
 

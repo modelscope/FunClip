@@ -676,6 +676,11 @@ def main(cmd=None):
     args = parser.parse_args(cmd)
     if args.stage == 1 and args.lang not in ("zh", "en"):
         parser.error(f"--lang {args.lang!r} is not supported for stage 1; choose zh or en")
+    # argparse does not check choices for defaults loaded from YAML.
+    if args.stage == 1:
+        args.sd_switch = str(args.sd_switch).lower()
+        if args.sd_switch not in ("yes", "no"):
+            parser.error("--sd_switch in --config must be yes or no")
     if args.preset_spk_num is not None:
         if type(args.preset_spk_num) is not int or args.preset_spk_num < 1:
             parser.error("--preset_spk_num requires a positive integer")
