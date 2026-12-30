@@ -58,6 +58,38 @@ def test_proc_preserves_ascii_case_insensitive_matching():
     assert proc("Hello WORLD", timestamps, "hello world") == [[0, 3200]]
 
 
+def test_clip_reuses_alignment_only_within_one_selection(monkeypatch):
+    from utils import trans_utils
+
+    calls = []
+    original = trans_utils._timestamp_layouts
+
+    def track(raw, tokens, count):
+        calls.append(raw)
+        return original(raw, tokens, count)
+
+    monkeypatch.setattr(trans_utils, "_timestamp_layouts", track)
+    samples = np.arange(6400, dtype=np.float64)
+    state = {
+        "audio_input": (16000, samples),
+        "recog_res_raw": "left right left",
+        "timestamp": [[0, 100], [100, 200], [200, 300]],
+        "sentences": [],
+    }
+    clipper = VideoClipper(None)
+    (_, result), message, _ = clipper.clip("right[1,2]#left#missing#right", 0, 0, state)
+    np.testing.assert_array_equal(result, np.concatenate([
+        samples[1616:3232], samples[:1600], samples[3200:4800], samples[1600:3200]
+    ]))
+    assert "No.3" in message
+    assert calls == ["left right left"]
+
+    state["recog_res_raw"] = "right left left"
+    (_, result), _, _ = clipper.clip("right", 0, 0, state)
+    np.testing.assert_array_equal(result, samples[:1600])
+    assert calls == ["left right left", "right left left"]
+
+
 def test_proc_keeps_repeated_matches_non_overlapping():
     timestamps = [[0, 100], [100, 200], [200, 300], [300, 400]]
     expected = [[0, 3200], [3200, 6400]]

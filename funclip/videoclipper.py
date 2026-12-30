@@ -31,7 +31,7 @@ from utils.subtitle_utils import (
 from utils.errors import NoAudioTrackError
 from utils.argparse_tools import ArgumentParser, get_commandline_args
 from utils.trans_utils import align_digit_timestamps
-from utils.trans_utils import PUNC_LIST, pre_proc, proc, write_state, load_state, proc_spk, convert_pcm_to_float
+from utils.trans_utils import PUNC_LIST, TranscriptMatcher, pre_proc, write_state, load_state, proc_spk, convert_pcm_to_float
 
 
 MAX_SUBTITLE_DURATION_MS = 8000
@@ -160,18 +160,19 @@ def _selection_ranges(dest_text, dest_spk, state):
         return spans, f" (not found and left out of the clip: {', '.join(missing)})" if missing else ""
 
     spans, warnings, missing = [], [], []
-    has_text = False
+    matcher = None
     for index, fragment in enumerate((dest_text or "").split("#"), start=1):
         text, bracket, _ = fragment.partition("[")
         text = text.strip()
         if not any(not c.isspace() and c not in PUNC_LIST for c in text):
             continue
-        has_text = True
+        if matcher is None:
+            matcher = TranscriptMatcher(state["recog_res_raw"], state["timestamp"])
         match = re.search(r"\[(\d+),\s*(\d+)\]", fragment) if bracket else None
         begin, end = map(int, match.groups()) if match else (0, 0)
         if bracket and not match:
             warnings.append("(Bracket detected in dest_text but offset time matching failed)")
-        found = proc(state["recog_res_raw"], state["timestamp"], pre_proc(text))
+        found = matcher.find(pre_proc(text))
         spans.extend([a + begin * 16, b + end * 16] for a, b in found)
         if not found:
             missing.append(f"No.{index}")
@@ -180,7 +181,7 @@ def _selection_ranges(dest_text, dest_spk, state):
                 f"(offsets detected but No.{index} sub-sentence matched to {len(found)} "
                 "periods in audio, offsets are applied to all periods)"
             )
-    if not has_text:
+    if matcher is None:
         return None, "No text or speaker selected. Select transcript text or a speaker ID."
     if spans and missing:
         warnings.append(f"(not found and left out of the clip: {', '.join(missing)})")
