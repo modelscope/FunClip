@@ -31,8 +31,11 @@ def optional_provider(package):
     except ModuleNotFoundError as exc:
         if exc.name != package:
             raise
-        if package == "litellm":  # Not in requirements.txt. Its own message says what to do.
-            raise gr.Error(str(exc)) from exc
+        if package == "litellm":
+            raise gr.Error(
+                "This model needs the optional 'litellm' package. Check the FunClip "
+                "environment or select a model without the 'litellm/' prefix."
+            ) from exc
         raise gr.Error(
             f"This provider needs {package}. Run python -m pip install -r requirements.txt "
             "in the FunClip environment and restart. Local clipping works without it."

@@ -379,6 +379,18 @@ def test_provider_dependency_errors_remain_visible(monkeypatch):
     assert caught.value is error
 
 
+def test_litellm_module_error_does_not_show_provider_details(monkeypatch):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    sys.modules["llm.litellm_api"].litellm_call.side_effect = ModuleNotFoundError(
+        "private provider detail", name="litellm"
+    )
+    with pytest.raises(gr.Error, match="optional 'litellm' package") as caught:
+        ns["llm_inference"]("", "prompt", "text", "litellm/openai/gpt-4o", "")
+    assert "private" not in str(caught.value)
+
+
 def test_rejected_qwen_request_is_explained_on_the_page(monkeypatch):
     import gradio as gr
 
@@ -388,17 +400,23 @@ def test_rejected_qwen_request_is_explained_on_the_page(monkeypatch):
     ok = Response(status_code=200, code="", message="",
                   output={"choices": [{"message": {"content": "1. [00:00:01,000-00:00:02,000]"}}]})
     rejected = Response(status_code=400, code="InvalidParameter", output=None,
-                        message="Range of input length should be [1, 30000]")
+                        message="Range of input length should be [1, 30000] (private detail)")
+    denied = Response(status_code=403, code="private-code", output=None, message="private detail")
     dashscope = ModuleType("dashscope")
     dashscope.Generation = Mock()
-    dashscope.Generation.call.side_effect = [ok, rejected]
+    dashscope.Generation.call.side_effect = [ok, rejected, denied]
     monkeypatch.setitem(sys.modules, "dashscope", dashscope)
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
     args = ("system", "prompt", "subtitles", "qwen-plus", "key")
     assert ns["llm_inference"](*args) == "1. [00:00:01,000-00:00:02,000]"
     # Gradio only shows the message of gr.Error. Other exceptions read "Error".
-    with pytest.raises(gr.Error, match="InvalidParameter: Range of input length"):
+    with pytest.raises(gr.Error, match="InvalidParameter: Range of input length") as caught:
         ns["llm_inference"](*args)
+    assert "Shorten" in str(caught.value)
+    assert "private" not in str(caught.value)
+    with pytest.raises(gr.Error, match="Qwen request failed") as caught:
+        ns["llm_inference"](*args)
+    assert "private" not in str(caught.value)
 
 
 @pytest.mark.parametrize("handler", ["mix_recog", "mix_recog_speaker"])
