@@ -170,6 +170,9 @@ def openai_call(apikey,
     # The SDK can otherwise inherit OPENAI_API_KEY for a different provider.
     if base_url == MOONSHOT_API_BASE and not (apikey or "").strip():
         raise ValueError("Enter a Moonshot API key for this model.")
+    # For a blank key the SDK says to set OPENAI_API_KEY, yet it only reads that for None.
+    if base_url is None and apikey is not None and not apikey.strip():
+        raise ValueError("Enter an OpenAI API key for this model.")
     if api_key_env:
         apikey = (apikey or "").strip() or os.environ.get(api_key_env, "").strip()
         if not apikey:

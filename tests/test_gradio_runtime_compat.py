@@ -276,6 +276,30 @@ def test_gateway_presets_and_key_reset(monkeypatch):
     call.assert_not_called()
 
 
+@pytest.mark.parametrize("module, name, model", [
+    ("llm.openai_api", "openai_call", "deepseek-chat"),
+    ("llm.g4f_openai_api", "g4f_openai_call", "g4f-gpt-3.5-turbo"),
+    ("llm.twelvelabs_api", "call_twelvelabs_pegasus", "pegasus1.5"),
+    ("llm.litellm_api", "litellm_call", "litellm/openai/gpt-4o"),
+])
+def test_failed_llm_request_is_explained_on_the_page(monkeypatch, module, name, model):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    getattr(sys.modules[module], name).side_effect = ValueError("Incorrect API key provided")
+    with pytest.raises(gr.Error, match="Incorrect API key provided"):
+        ns["llm_inference"]("system", "prompt", "transcript", model, "", "example.mp4")
+
+
+def test_missing_litellm_is_explained_on_the_page(monkeypatch):
+    import gradio as gr
+
+    monkeypatch.setitem(sys.modules, "litellm", None)
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
+    with pytest.raises(gr.Error, match="optional 'litellm' package"):
+        ns["llm_inference"]("system", "prompt", "transcript", "litellm/openai/gpt-4o", "")
+
+
 def test_local_upload_without_provider_sdks(monkeypatch):
     import gradio as gr
 

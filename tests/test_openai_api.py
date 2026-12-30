@@ -99,6 +99,14 @@ class TestOpenAICompatibleRouting(unittest.TestCase):
                         openai_call(missing, "moonshot-v1-8k", "text")
                 client.assert_not_called()
 
+    def test_blank_openai_key_asks_for_a_key_before_client_creation(self):
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "host-key"}, clear=True):
+            with patch("funclip.llm.openai_api.OpenAI") as client:
+                for blank in ("", "   "):
+                    with self.subTest(key=blank), self.assertRaisesRegex(ValueError, "Enter an OpenAI API key"):
+                        openai_call(blank, "gpt-5.6-terra", "text")
+                client.assert_not_called()
+
     def test_old_openai_model_names_stay_on_the_default_route(self):
         with patch("funclip.llm.openai_api.OpenAI") as client:
             openai_call("openai-key", "gpt-3.5-turbo", "text")

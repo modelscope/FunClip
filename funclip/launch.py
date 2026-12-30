@@ -15,7 +15,6 @@ import numpy as np
 from funasr import AutoModel
 from videoclipper import VideoClipper
 from model_selection import create_asr_model as _create_asr_model
-from llm.litellm_api import litellm_call
 from utils.errors import NoAudioTrackError
 from utils.trans_utils import extract_timestamps
 from introduction import top_md_1, top_md_3, top_md_4
@@ -33,16 +32,25 @@ def optional_provider(package):
             f"This provider needs {package}. Run python -m pip install -r requirements.txt "
             "in the FunClip environment and restart. Local clipping works without it."
         ) from exc
+    except Exception as exc:
+        # Gradio only shows the message of gr.Error. Other exceptions read "Error".
+        raise gr.Error(str(exc)) from exc
 
 
 def call_qwen_model(*args, **kwargs):
     with optional_provider("dashscope"):
         from llm.qwen_api import call_qwen_model as call
 
-        try:
-            return call(*args, **kwargs)
-        except RuntimeError as error:
-            raise gr.Error(str(error)) from error
+        return call(*args, **kwargs)
+
+
+def litellm_call(*args, **kwargs):
+    from llm.litellm_api import litellm_call as call
+
+    try:
+        return call(*args, **kwargs)
+    except Exception as exc:  # Its own message covers a missing litellm package.
+        raise gr.Error(str(exc)) from exc
 
 
 def openai_call(*args, **kwargs):
