@@ -37,6 +37,57 @@ def clip(source, state, text, *args):
     )
 
 
+@pytest.fixture
+def cue_sheet(tmp_path):
+    srt = tmp_path / "input.srt"
+    srt.write_text(
+        "1\n00:00:00,250 --> 00:00:00,750\nFirst\n第一句\n\n"
+        "5\n00:00:01,750 --> 00:00:02,500\nLast!\n\n"
+        "9\n00:00:02,000 --> 00:00:02,300\nPast end\n",
+        encoding="utf-8-sig",
+    )
+    return srt
+
+
+def cut_cues(source, cue_sheet, keep, output):
+    return subprocess.run(
+        [sys.executable, str(CLI), "--stage", "2", "--file", str(source),
+         "--srt_file", str(cue_sheet), "--keep_cues", keep, "--output_file", str(output)],
+        capture_output=True, text=True, timeout=60,
+    )
+
+
+def test_srt_audio_reorders_repeats_and_clips_at_eof(recording, cue_sheet, tmp_path):
+    source, _, samples = recording
+    output = tmp_path / "edited.wav"
+    result = cut_cues(source, cue_sheet, "5,1,5", output)
+    assert result.returncode == 0, result.stderr
+    exported, rate = sf.read(output, dtype="int16")
+    assert rate == 16000
+    np.testing.assert_array_equal(
+        exported, np.concatenate([samples[28000:], samples[4000:12000], samples[28000:]]))
+    assert output.with_suffix(".srt").read_text(encoding="utf-8").strip().split("\n\n") == [
+        "1\n00:00:00,000 --> 00:00:00,250\nLast!",
+        "2\n00:00:00,250 --> 00:00:00,750\nFirst\n第一句",
+        "3\n00:00:00,750 --> 00:00:01,000\nLast!",
+    ]
+
+
+def test_srt_audio_rejects_cues_outside_recording(recording, cue_sheet, tmp_path):
+    output = tmp_path / "edited.wav"
+    result = cut_cues(recording[0], cue_sheet, "1,9", output)
+    assert result.returncode != 0 and "outside" in result.stderr
+    assert not output.exists() and not output.with_suffix(".srt").exists()
+
+
+def test_srt_audio_preserves_input_subtitles(recording, cue_sheet):
+    before = cue_sheet.read_bytes()
+    output = cue_sheet.with_suffix(".wav")
+    result = cut_cues(recording[0], cue_sheet, "1", output)
+    assert result.returncode != 0 and "already exists" in result.stderr
+    assert not output.exists() and cue_sheet.read_bytes() == before
+
+
 def test_punctuation_keeps_its_timestamp_when_selecting_audio(tmp_path):
     source = tmp_path / "punctuation.wav"
     samples = np.repeat(np.array([2048, -4096, 8192], dtype=np.int16), 1600)

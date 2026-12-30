@@ -284,30 +284,43 @@ class VideoClipper():
         data = data.astype(np.float64)
 
         log_append = ""
-        if timestamp_list is None:
+        srt_cues = state.get('srt_cues')
+        if srt_cues is not None:
+            if any(start * 16 >= len(data) for start, _, _ in srt_cues):
+                return None, "A selected SRT cue starts outside the audio.", ""
+            all_ts = [(start * 16, end * 16) for start, end, _ in srt_cues]
+        elif timestamp_list is None:
             all_ts, log_append = _selection_ranges(dest_text, dest_spk, state)
             if all_ts is None:
                 return None, log_append, ""
         else:
             all_ts = timestamp_list
-        if isinstance(all_ts, (list, tuple)) and len(all_ts) > 1:
+        if srt_cues is None and isinstance(all_ts, (list, tuple)) and len(all_ts) > 1:
             sentences = SubtitleIndex(sentences)
         audio_parts, srt_parts, ranges = [], [], []
         # Count the samples actually appended after clamping, including empty
         # slices, so later subtitle offsets do not drift with float addition.
         acc_samples = 0
         next_cue = 1
-        for first, last in all_ts:
+        for index, (first, last) in enumerate(all_ts):
             # Fractional millisecond timestamps can fall between two samples.
             start = round(min(max(0, first + start_ost * 16), len(data)))
             end = round(min(max(0, last + end_ost * 16), len(data)))
             part = data[start:end]
             audio_parts.append(part)
             ranges.append("from {} to {}".format(start / 16000, end / 16000))
-            srt_clip, _, next_cue = generate_srt_clip(
-                sentences, start / 16000, end / 16000,
-                begin_index=next_cue - 1, time_acc_ost=acc_samples / 16000,
-            )
+            if srt_cues is None:
+                srt_clip, _, next_cue = generate_srt_clip(
+                    sentences, start / 16000, end / 16000,
+                    begin_index=next_cue - 1, time_acc_ost=acc_samples / 16000,
+                )
+            else:
+                # Keep the entire caption even when the cut ends at EOF.
+                if len(part) < 16:
+                    return None, "Less than 1 ms of audio remains for a selected SRT cue.", ""
+                srt_clip = "{}\n{} --> {}\n{}\n".format(
+                    index + 1, time_convert(acc_samples // 16),
+                    time_convert((acc_samples + len(part)) // 16), srt_cues[index][2])
             srt_parts.append(srt_clip)
             acc_samples += len(part)
 
@@ -479,7 +492,7 @@ def get_parser():
         help="Recognition directory created in stage 1 and read in stage 2",
     )
     parser.add_argument(
-        "--srt_file", help="UTF-8 SRT for stage 2 video clipping without stage 1")
+        "--srt_file", help="UTF-8 SRT for stage 2 audio or video clipping without stage 1")
     parser.add_argument(
         "--keep_cues", help="SRT cue numbers to keep in order, e.g. 1,3")
     parser.add_argument(
@@ -599,9 +612,10 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
             ", ".join(audio_suffixs + video_suffixs),
         )
         sys.exit(1) # exit if the file is not supported
+    cues = None
     if srt_file is not None or keep_cues is not None:
-        if stage != 2 or mode != 'video' or not srt_file or not keep_cues or not output_file:
-            raise SystemExit("Use --stage 2 with a video, --srt_file, --keep_cues and --output_file")
+        if stage != 2 or not srt_file or not keep_cues or not output_file:
+            raise SystemExit("Use --stage 2 with --srt_file, --keep_cues and --output_file")
         if dest_text is not None or dest_spk is not None or start_ost or end_ost:
             raise SystemExit("--keep_cues selects whole captions. Omit text, speaker and offset options.")
         try:
@@ -609,10 +623,6 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
             cues = select_srt_cues(data, str(keep_cues))
         except (OSError, ValueError) as error:
             raise SystemExit(f"Cannot read SRT: {error}") from error
-        clipper = VideoClipper(None)
-        clipper.lang = lang
-        state = {'sentences': [], 'srt_cues': cues}
-        return _export_cli_video(clipper, file, state, output_file, None, None, 0, 0)
 
     if stage == 1:
         os.makedirs(output_dir, exist_ok=True)
@@ -661,7 +671,7 @@ def runner(stage, file, sd_switch, output_dir, dest_text, dest_spk, start_ost, e
         audio_clipper = VideoClipper(None)
         audio_clipper.lang = lang
         try:
-            state = load_state(output_dir)
+            state = load_state(output_dir) if cues is None else {'sentences': [], 'srt_cues': cues}
         except (OSError, ValueError, SyntaxError) as error:
             raise SystemExit(
                 f"Cannot read recognition state in {output_dir}: {error}. "
