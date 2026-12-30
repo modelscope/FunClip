@@ -35,6 +35,23 @@ Separate numbered cues with one or more blank lines. Each number keeps a whole c
 
 相邻的编号字幕之间可以留一行或多行空行。每个编号保留一整条字幕。FunClip 会重新计算时间和编号，保留文字和换行。用 `--keep_cues 3,1` 可以反过来拼接两句。
 
+### Audio only / 纯音频剪辑
+
+For a recording with an existing SRT, use a WAV output path. To try the
+same cuts on the audio from the bundled video, run these commands from the repository root.
+
+已有录音和字幕时，可直接指定 WAV 输出路径。在仓库根目录运行以下命令，可以用示例视频的音轨复现上表的剪辑结果。
+
+```sh
+ffmpeg -n -i docs/chapters/chapters.mp4 -vn -ac 1 -ar 16000 chapters.wav
+python funclip/videoclipper.py --stage 2 --file chapters.wav --srt_file docs/chapters/chapters.srt --keep_cues 1,3 --output_file audio-cut.wav
+```
+
+This creates a 3.265-second mono WAV at 16 kHz and a matching `audio-cut.srt`.
+If a caption extends past the recording, its new end time follows the actual cut.
+
+输出为 3.265 秒的 16 kHz 单声道 WAV 和配套的 `audio-cut.srt`。如果原字幕结束时间超过音频长度，新字幕将按实际剪出的时长对齐。
+
 ## Generate subtitles in your browser / 在浏览器中生成字幕
 
 Download the original `chapters.mp4` above and drop it into [SenseVoice Web](https://funaudiollm-sensevoice-web.static.hf.space/). Select **Transcribe** → **Save SRT**. Save in a separate folder to avoid replacing `chapters.srt`. The video stays on your device. First use downloads about 256 MB.
