@@ -285,26 +285,47 @@ def test_unknown_model_name_is_explained_on_the_page(monkeypatch):
 
 @pytest.mark.parametrize("module, name, model", [
     ("llm.openai_api", "openai_call", "deepseek-chat"),
+    ("llm.qwen_api", "call_qwen_model", "qwen-plus"),
     ("llm.g4f_openai_api", "g4f_openai_call", "g4f-gpt-3.5-turbo"),
     ("llm.twelvelabs_api", "call_twelvelabs_pegasus", "pegasus1.5"),
     ("llm.litellm_api", "litellm_call", "litellm/openai/gpt-4o"),
 ])
-def test_failed_llm_request_is_explained_on_the_page(monkeypatch, module, name, model):
+def test_provider_failure_is_explained_without_sdk_details(monkeypatch, module, name, model):
     import gradio as gr
+    import httpx
+    import openai
 
+    private = "sk-private at gateway.internal"
+    response = httpx.Response(401, request=httpx.Request("POST", "https://gateway.internal"))
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
-    getattr(sys.modules[module], name).side_effect = ValueError("Incorrect API key provided")
-    with pytest.raises(gr.Error, match="Incorrect API key provided"):
-        ns["llm_inference"]("system", "prompt", "transcript", model, "", "example.mp4")
+    for error, reason in (
+        (openai.AuthenticationError(private, response=response, body=None), "HTTP 401"),
+        # requests.InvalidHeader is a ValueError that quotes the authorization header.
+        (ValueError(private), "ValueError"),
+    ):
+        getattr(sys.modules[module], name).side_effect = error
+        with pytest.raises(gr.Error) as caught:
+            ns["llm_inference"]("system", "prompt", "transcript", model, "", "example.mp4")
+        assert f"LLM request failed ({reason})" in str(caught.value)
+        assert "private" not in str(caught.value) and "internal" not in str(caught.value)
+        assert caught.value.__cause__ is error  # The server log keeps the details.
 
 
-def test_missing_litellm_is_explained_on_the_page(monkeypatch):
+@pytest.mark.parametrize("model, key, message", [
+    ("deepseek-chat", "", "set DEEPSEEK_API_KEY"),
+    ("gpt-5.6-terra", "", "Enter an OpenAI API key"),
+    ("moonshot-v1-8k", "", "Enter a Moonshot API key"),
+    ("openrouter/", "key", "Model name is empty"),
+    ("litellm/openai/gpt-4o", "", "optional 'litellm' package"),
+])
+def test_provider_setup_problems_are_explained_on_the_page(monkeypatch, model, key, message):
     import gradio as gr
 
+    monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
     monkeypatch.setitem(sys.modules, "litellm", None)
     ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"], mock_providers=False)
-    with pytest.raises(gr.Error, match="optional 'litellm' package"):
-        ns["llm_inference"]("system", "prompt", "transcript", "litellm/openai/gpt-4o", "")
+    with pytest.raises(gr.Error, match=message):
+        ns["llm_inference"]("system", "prompt", "transcript", model, key)
 
 
 @pytest.mark.parametrize("subtitles", [None, "", " \n"])

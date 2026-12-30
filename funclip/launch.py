@@ -15,6 +15,7 @@ import numpy as np
 from funasr import AutoModel
 from videoclipper import VideoClipper
 from model_selection import create_asr_model as _create_asr_model
+from llm.errors import UserFacingError
 from utils.errors import NoAudioTrackError
 from utils.trans_utils import extract_timestamps
 from introduction import top_md_1, top_md_3, top_md_4
@@ -25,16 +26,23 @@ from launch_config import build_launch_kwargs
 def optional_provider(package):
     try:
         yield
+    except UserFacingError as exc:
+        raise gr.Error(str(exc)) from exc
     except ModuleNotFoundError as exc:
         if exc.name != package:
             raise
+        if package == "litellm":  # Not in requirements.txt. Its own message says what to do.
+            raise gr.Error(str(exc)) from exc
         raise gr.Error(
             f"This provider needs {package}. Run python -m pip install -r requirements.txt "
             "in the FunClip environment and restart. Local clipping works without it."
         ) from exc
     except Exception as exc:
-        # Gradio only shows the message of gr.Error. Other exceptions read "Error".
-        raise gr.Error(str(exc)) from exc
+        # SDK messages can quote keys, hosts and request details. Keep them in the server log.
+        status = getattr(exc, "status_code", None)
+        reason = f"HTTP {status}" if isinstance(status, int) else type(exc).__name__
+        raise gr.Error(f"The LLM request failed ({reason}). Check the API key and model name. "
+                       "The server log has the details.") from exc
 
 
 def call_qwen_model(*args, **kwargs):
@@ -45,12 +53,10 @@ def call_qwen_model(*args, **kwargs):
 
 
 def litellm_call(*args, **kwargs):
-    from llm.litellm_api import litellm_call as call
+    with optional_provider("litellm"):
+        from llm.litellm_api import litellm_call as call
 
-    try:
         return call(*args, **kwargs)
-    except Exception as exc:  # Its own message covers a missing litellm package.
-        raise gr.Error(str(exc)) from exc
 
 
 def openai_call(*args, **kwargs):

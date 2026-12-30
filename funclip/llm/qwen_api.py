@@ -1,6 +1,8 @@
 import dashscope
 from dashscope import Generation
 
+from .errors import UserFacingError
+
 
 def call_qwen_model(key=None, 
                     model="qwen_plus", 
@@ -24,7 +26,7 @@ def call_qwen_model(key=None,
                                 )
     print(responses)
     if responses.status_code != 200:
-        raise RuntimeError(f"Qwen request failed. {responses.code}: {responses.message}")
+        raise UserFacingError(f"Qwen request failed. {responses.code}: {responses.message}")
     return responses['output']['choices'][0]['message']['content']
 
 
