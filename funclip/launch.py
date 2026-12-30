@@ -240,8 +240,6 @@ if __name__ == "__main__":
             'trustedrouter', 'gmi', 'haryai', 'infer', 'voight', 'atmorouter',
             'gutsverse',
         ]
-        if model.startswith('litellm/'):
-            return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith('pegasus'):
             # TwelveLabs Pegasus reasons over the actual video (visuals + audio)
             # rather than the ASR transcript, so it needs the video source.
@@ -249,6 +247,10 @@ if __name__ == "__main__":
                 logging.error("Pegasus requires a video input; please upload a video first.")
                 return "Please upload a video before running Pegasus inference."
             return call_twelvelabs_pegasus(apikey, video_input, model=model, prompt=system_content)
+        if not (srt_text or "").strip():
+            raise gr.Error("There are no subtitles to send. Run ASR on a video or an audio file with speech first.")
+        if model.startswith('litellm/'):
+            return litellm_call(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith('qwen'):
             return call_qwen_model(apikey, model, user_content+'\n'+srt_text, system_content)
         if model.startswith(('gpt', 'moonshot', 'deepseek')) or model.startswith((

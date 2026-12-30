@@ -306,6 +306,22 @@ def test_missing_litellm_is_explained_on_the_page(monkeypatch):
         ns["llm_inference"]("system", "prompt", "transcript", "litellm/openai/gpt-4o", "")
 
 
+@pytest.mark.parametrize("subtitles", [None, "", " \n"])
+def test_llm_inference_without_subtitles_sends_no_request(monkeypatch, subtitles):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    for model in ("deepseek-chat", "qwen-plus", "litellm/openai/gpt-4o"):
+        with pytest.raises(gr.Error, match="no subtitles"):
+            ns["llm_inference"]("system", "prompt", subtitles, model, "key")
+    for module, name in (("openai_api", "openai_call"), ("qwen_api", "call_qwen_model"),
+                         ("litellm_api", "litellm_call")):
+        getattr(sys.modules[f"llm.{module}"], name).assert_not_called()
+    # Pegasus watches the video itself.
+    ns["llm_inference"]("system", "prompt", subtitles, "pegasus1.5", "key", "example.mp4")
+    sys.modules["llm.twelvelabs_api"].call_twelvelabs_pegasus.assert_called_once()
+
+
 def test_local_upload_without_provider_sdks(monkeypatch):
     import gradio as gr
 
