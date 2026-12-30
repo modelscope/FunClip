@@ -79,6 +79,37 @@ def test_trimmed_cues_start_at_their_own_audio_region(recording):
     ]
 
 
+@pytest.mark.parametrize(("key", "value"), [
+    ("start_ost", "null"),
+    ("end_ost", "1.5"),
+    ("start_ost", "true"),
+])
+def test_invalid_yaml_offsets_are_rejected_before_clipping(recording, key, value):
+    source, state, _ = recording
+    config = state / "offsets.yml"
+    config.write_text(f"{key}: {value}\n", encoding="utf-8")
+
+    result = clip(source, state, "later", "--config", config)
+
+    assert result.returncode == 2, result.stderr
+    assert f"--{key}" in result.stderr and "integer" in result.stderr
+    assert "Traceback" not in result.stderr
+    assert not (state / "result.wav").exists()
+    assert not (state / "result.srt").exists()
+
+
+def test_explicit_integer_offset_overrides_yaml(recording):
+    source, state, samples = recording
+    config = state / "offsets.yml"
+    config.write_text("start_ost: null\n", encoding="utf-8")
+
+    result = clip(source, state, "later", "--config", config, "--start_ost", 250)
+
+    assert result.returncode == 0, result.stderr
+    exported, _ = sf.read(state / "result.wav", dtype="int16")
+    np.testing.assert_array_equal(exported, samples[20000:])
+
+
 @pytest.mark.parametrize(("query", "options"), [("absent", []), ("later", ["--start_ost", 3000])])
 def test_empty_selection_produces_no_files(recording, query, options):
     source, state, _ = recording

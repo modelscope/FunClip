@@ -674,6 +674,10 @@ def main(cmd=None):
     print(get_commandline_args(), file=sys.stderr)
     parser = get_parser()
     args = parser.parse_args(cmd)
+    # YAML defaults can bypass argparse's integer conversion.
+    for name in ("start_ost", "end_ost"):
+        if type(getattr(args, name)) is not int:
+            parser.error(f"--{name} requires an integer offset in milliseconds")
     if args.stage == 1 and args.lang not in ("zh", "en"):
         parser.error(f"--lang {args.lang!r} is not supported for stage 1; choose zh or en")
     # argparse does not check choices for defaults loaded from YAML.
