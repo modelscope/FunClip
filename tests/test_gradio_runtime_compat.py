@@ -271,9 +271,15 @@ def test_gateway_presets_and_key_reset(monkeypatch):
         call.reset_mock()
         ns["llm_inference"]("system", "prompt", "transcript", model, "test-key")
         call.assert_called_once_with("test-key", model, "prompt\ntranscript", "system")
-    call.reset_mock()
-    ns["llm_inference"]("system", "prompt", "transcript", "runcrate-other/model", "")
-    call.assert_not_called()
+
+
+def test_unknown_model_name_is_explained_on_the_page(monkeypatch):
+    import gradio as gr
+
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    with pytest.raises(gr.Error, match="runcrate-other/model.*runcrate"):
+        ns["llm_inference"]("system", "prompt", "transcript", "runcrate-other/model", "")
+    sys.modules["llm.openai_api"].openai_call.assert_not_called()
 
 
 @pytest.mark.parametrize("module, name, model", [

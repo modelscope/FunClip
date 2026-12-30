@@ -262,8 +262,8 @@ if __name__ == "__main__":
             model = "-".join(model.split('-')[1:])
             return g4f_openai_call(model, user_content+'\n'+srt_text, system_content)
         else:
-            logging.error("LLM name error, only {} are supported as LLM name prefix."
-                          .format(SUPPORT_LLM_PREFIX))
+            raise gr.Error("Unknown LLM model name {}. Choose one from the list or use a supported provider: {}."
+                           .format(model, ", ".join(SUPPORT_LLM_PREFIX)))
     
     def AI_clip(LLM_res, dest_text, video_spk_input, start_ost, end_ost, video_state, audio_state, output_dir):
         require_recognition(video_state, audio_state)
