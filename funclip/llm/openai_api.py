@@ -72,7 +72,7 @@ _GATEWAYS = {
     "atmorouter": ("ATMOROUTER", ATMOROUTER_API_BASE),
     "gutsverse": ("GUTSVERSE", GUTSVERSE_API_BASE),
     "llmhub": ("LLMHUB", LLMHUB_API_BASE),
-    "aiapi-network": ("AI", AIAPI_NETWORK_API_BASE),
+    "aiapi-network": ("AIAPI_NETWORK", AIAPI_NETWORK_API_BASE),
 }
 
 
