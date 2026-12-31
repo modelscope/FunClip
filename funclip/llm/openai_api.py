@@ -194,6 +194,13 @@ def openai_call(apikey,
     if default_headers:
         client_kwargs["default_headers"] = default_headers
     client = OpenAI(**client_kwargs)
+    if base_url is not None:
+        # The SDK reads OPENAI_ORG_ID, OPENAI_PROJECT_ID and OPENAI_CUSTOM_HEADERS
+        # itself, and passing None does not stop it. An Authorization line in the
+        # custom headers would replace this provider's key.
+        client.organization = None
+        client.project = None
+        client._custom_headers = default_headers or {}
     if system_content is not None and len(system_content.strip()):
         messages = [
             {'role': 'system', 'content': system_content},

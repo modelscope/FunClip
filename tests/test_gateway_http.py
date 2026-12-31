@@ -64,3 +64,38 @@ def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
             "model": "vendor/AsR",
             "messages": [{"role": "system", "content": "system"}, {"role": "user", "content": "subtitles"}],
         }
+
+
+@pytest.mark.parametrize("model", [
+    "aiapi-network/m", "nodecode/m", "atlascloud/m", "minimax/m", "orcarouter/m",
+    "cheaperinference/m", "openrouter/m", "deepseek-chat", "moonshot-v1-8k",
+])
+def test_openai_account_settings_are_not_sent_to_other_providers(monkeypatch, model):
+    sent = []
+
+    def capture(request):
+        sent.append(request)
+        return httpx.Response(200, json={
+            "id": "local", "object": "chat.completion", "model": "m", "created": 0,
+            "choices": [{"index": 0, "finish_reason": "stop",
+                         "message": {"role": "assistant", "content": "clip"}}],
+        })
+
+    monkeypatch.setenv("OPENAI_ORG_ID", "org-openai")
+    monkeypatch.setenv("OPENAI_ORGANIZATION", "org-openai")
+    monkeypatch.setenv("OPENAI_PROJECT_ID", "proj-openai")
+    monkeypatch.setenv("OPENAI_CUSTOM_HEADERS",
+                       "Authorization: Bearer openai-test-key\nX-OpenAI-Route: test")
+    with httpx.Client(transport=httpx.MockTransport(capture)) as client:
+        monkeypatch.setattr(openai_api, "OpenAI", lambda **kw: OpenAI(http_client=client, **kw))
+        assert openai_api.openai_call("provider-test-key", model, "subtitles") == "clip"
+        monkeypatch.delenv("OPENAI_CUSTOM_HEADERS")
+        assert openai_api.openai_call("openai-key", "gpt-5.6-terra", "subtitles") == "clip"
+
+    other, openai = sent
+    assert other.headers["authorization"] == "Bearer provider-test-key"
+    for name in ("openai-organization", "openai-project", "x-openai-route"):
+        assert name not in other.headers
+    assert ("x-openrouter-title" in other.headers) == model.startswith("openrouter/")
+    assert openai.headers["openai-organization"] == "org-openai"
+    assert openai.headers["openai-project"] == "proj-openai"
