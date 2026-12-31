@@ -25,6 +25,7 @@ from funclip.llm import openai_api
     ("gutsverse", "GUTSVERSE", "https://api.gutsverse.com/v1"),
     ("llmhub", "LLMHUB", "https://api.llmhub.com.cn/v1"),
     ("aiapi-network", "AIAPI_NETWORK", "https://api.aiapi.network/v1"),
+    ("bf16", "BF16", "https://api.bf16.ai/v1"),
 ])
 def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     sent = []
