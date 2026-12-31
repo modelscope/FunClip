@@ -189,6 +189,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `atmorouter/` | `https://atmorouter.dev/v1/chat/completions` | `ATMOROUTER_API_KEY` | `ATMOROUTER_API_BASE` |
 | `gutsverse/` | `https://api.gutsverse.com/v1/chat/completions` | `GUTSVERSE_API_KEY` | `GUTSVERSE_API_BASE` |
 | `llmhub/` | `https://api.llmhub.com.cn/v1/chat/completions` | `LLMHUB_API_KEY` | `LLMHUB_API_BASE` |
+| `aiapi-network/` | `https://api.aiapi.network/v1/chat/completions` | `AI_API_KEY` | `AI_API_BASE` |
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
 
@@ -207,6 +208,8 @@ AtmoRouter is a prepaid, OpenAI-compatible gateway. Follow the [AtmoRouter docs]
 [Guts Verse](https://gutsverse.com/docs) is a hosted, OpenAI-compatible API gateway to many models. Create an API key at https://gutsverse.com/console, then select `gutsverse/deepseek-v4.1-flash` or enter `gutsverse/<model>` using a chat model ID from the [Guts Verse model list](https://api.gutsverse.com/v1/models), such as `gutsverse/glm-5.4`. FunClip removes only `gutsverse/`. **LLM Inference** sends the system prompt, user prompt and subtitles to Guts Verse or the endpoint set by `GUTSVERSE_API_BASE`. Guts Verse forwards them to the provider that serves the selected model. This request does not include audio or video files.
 
 [LLM Hub](https://docs.llmhub.com.cn/395160172e0) is a third-party gateway. Create an [API key](https://www.llmhub.com.cn/keys) and select `llmhub/qwen4-max` if your key allows it, or enter `llmhub/<model>` for another [Chat Completions model](https://www.llmhub.com.cn/pricing). FunClip strips only `llmhub/`. **LLM Inference** sends the prompts and subtitles to LLM Hub or the endpoint you set in `LLMHUB_API_BASE`. The gateway forwards the text to the selected model's provider. This request does not include the audio or video file.
+
+[AI API (aiapi.network)](https://docs.aiapi.network) is a hosted, OpenAI-compatible API that serves models from several labs, paid from prepaid credit. Create an API key at https://aiapi.network/keys, then select `aiapi-network/deepseek-v4.1-flash-1214` or enter `aiapi-network/<model>` using a text model ID from the [AI API model list](https://aiapi.network/models), such as `aiapi-network/glm-5.3-flash`. FunClip removes only `aiapi-network/`. **LLM Inference** sends the system prompt, user prompt and subtitles to AI API or the endpoint set by `AI_API_BASE`. AI API sends them to an independent provider that runs the selected model; see its [data handling page](https://docs.aiapi.network/data). This request does not include audio or video files.
 
 For Ainestra, select a model in an [OpenAI protocol group](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment). The presets use single-group keys. For a [multi-group key](https://docs.ainestracloud.com/en/multi-group/overview/), type `ainestra/<route_slug>/<model>` in **LLM Model Name**, using the route from your account. FunClip removes only `ainestra/`. Groups that require `/v1/messages` are incompatible with this client.
 
