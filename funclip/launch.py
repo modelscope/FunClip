@@ -253,8 +253,9 @@ if __name__ == "__main__":
             'litellm', 'qwen', 'gpt', 'g4f', 'moonshot', 'deepseek', 'atlascloud',
             'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus',
             'api-route', 'opper', 'runcrate', 'nodecode', 'atlara', 'ainestra', 'martllm',
+            'quicksilverpro',
             'trustedrouter', 'gmi', 'haryai', 'infer', 'voight', 'atmorouter',
-            'gutsverse', 'llmhub', 'aiapi-network', 'quicksilverpro',
+            'gutsverse', 'llmhub', 'aiapi-network',
         ]
         if model.startswith('pegasus'):
             # TwelveLabs Pegasus reasons over the actual video (visuals + audio)
@@ -272,8 +273,9 @@ if __name__ == "__main__":
         if model.startswith(('gpt', 'moonshot', 'deepseek')) or model.startswith((
             'atlascloud/', 'minimax/', 'orcarouter/', 'cheaperinference/', 'openrouter/',
             'api-route/', 'opper/', 'runcrate/', 'nodecode/', 'atlara/', 'ainestra/', 'martllm/',
+            'quicksilverpro/',
             'trustedrouter/', 'gmi/', 'haryai/', 'infer/', 'voight/', 'atmorouter/',
-            'gutsverse/', 'llmhub/', 'aiapi-network/', 'quicksilverpro/',
+            'gutsverse/', 'llmhub/', 'aiapi-network/',
         )):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
@@ -411,6 +413,7 @@ if __name__ == "__main__":
                                              "martllm/openai/gpt-6.1-sol",
                                              "martllm/google/gemini-3.1-pro-preview",
                                              "martllm/moonshotai/kimi-k3",
+                                             "quicksilverpro/deepseek-v4.1-flash-1214",
                                              "trustedrouter/anthropic/claude-sonnet-5.5",
                                              "gmi/deepseek-ai/DeepSeek-V4-Flash",
                                              "haryai/deepseek-flash",
@@ -420,7 +423,6 @@ if __name__ == "__main__":
                                              "gutsverse/deepseek-v4.1-flash",
                                              "llmhub/qwen4-max",
                                              "aiapi-network/deepseek-v4.1-flash-1214",
-                                             "quicksilverpro/deepseek-v4.1-flash-1214",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",

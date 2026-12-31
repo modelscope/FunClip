@@ -46,6 +46,7 @@ RUNCRATE_API_BASE = "https://api.runcrate.ai/v1"
 NODECODE_API_BASE = "https://api.nodecode.ai/v1"
 ATLARA_API_BASE = "https://api.atlara.ai/v1"
 MARTLLM_API_BASE = "https://api.martllm.com/v1"
+QUICKSILVERPRO_API_BASE = "https://api.quicksilverpro.io/v1"
 TRUSTEDROUTER_API_BASE = "https://api.trustedrouter.com/v1"
 AINESTRA_API_BASE = "https://api.ainestracloud.com/v1"
 GMI_API_BASE = "https://api.gmi-serving.com/v1"
@@ -56,7 +57,6 @@ ATMOROUTER_API_BASE = "https://atmorouter.dev/v1"
 GUTSVERSE_API_BASE = "https://api.gutsverse.com/v1"
 LLMHUB_API_BASE = "https://api.llmhub.com.cn/v1"
 AIAPI_NETWORK_API_BASE = "https://api.aiapi.network/v1"
-QUICKSILVERPRO_API_BASE = "https://api.quicksilverpro.io/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
     "opper": ("OPPER", OPPER_API_BASE),
@@ -64,6 +64,7 @@ _GATEWAYS = {
     "nodecode": ("NODECODE", NODECODE_API_BASE),
     "atlara": ("ATLARA", ATLARA_API_BASE),
     "martllm": ("MARTLLM", MARTLLM_API_BASE),
+    "quicksilverpro": ("QUICKSILVERPRO", QUICKSILVERPRO_API_BASE),
     "trustedrouter": ("TRUSTEDROUTER", TRUSTEDROUTER_API_BASE),
     "ainestra": ("AINESTRA", AINESTRA_API_BASE),
     "gmi": ("GMI", GMI_API_BASE),
@@ -74,7 +75,6 @@ _GATEWAYS = {
     "gutsverse": ("GUTSVERSE", GUTSVERSE_API_BASE),
     "llmhub": ("LLMHUB", LLMHUB_API_BASE),
     "aiapi-network": ("AIAPI_NETWORK", AIAPI_NETWORK_API_BASE),
-    "quicksilverpro": ("QUICKSILVERPRO", QUICKSILVERPRO_API_BASE),
 }
 
 

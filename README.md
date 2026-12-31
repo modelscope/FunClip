@@ -181,6 +181,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `atlara/` | `https://api.atlara.ai/v1/chat/completions` | `ATLARA_API_KEY` | `ATLARA_API_BASE` |
 | `ainestra/` | `https://api.ainestracloud.com/v1/chat/completions` | `AINESTRA_API_KEY` | `AINESTRA_API_BASE` |
 | `martllm/` | `https://api.martllm.com/v1/chat/completions` | `MARTLLM_API_KEY` | `MARTLLM_API_BASE` |
+| `quicksilverpro/` | `https://api.quicksilverpro.io/v1/chat/completions` | `QUICKSILVERPRO_API_KEY` | `QUICKSILVERPRO_API_BASE` |
 | `trustedrouter/` | `https://api.trustedrouter.com/v1/chat/completions` | `TRUSTEDROUTER_API_KEY` | `TRUSTEDROUTER_API_BASE` |
 | `gmi/` | `https://api.gmi-serving.com/v1/chat/completions` | `GMI_API_KEY` | `GMI_API_BASE` |
 | `haryai/` | `https://api.haryai.com/v1/chat/completions` | `HARYAI_API_KEY` | `HARYAI_API_BASE` |
@@ -190,9 +191,10 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `gutsverse/` | `https://api.gutsverse.com/v1/chat/completions` | `GUTSVERSE_API_KEY` | `GUTSVERSE_API_BASE` |
 | `llmhub/` | `https://api.llmhub.com.cn/v1/chat/completions` | `LLMHUB_API_KEY` | `LLMHUB_API_BASE` |
 | `aiapi-network/` | `https://api.aiapi.network/v1/chat/completions` | `AIAPI_NETWORK_API_KEY` | `AIAPI_NETWORK_API_BASE` |
-| `quicksilverpro/` | `https://api.quicksilverpro.io/v1/chat/completions` | `QUICKSILVERPRO_API_KEY` | `QUICKSILVERPRO_API_BASE` |
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
+
+[QuickSilver Pro](https://quicksilverpro.io/docs/) is a hosted, paid, OpenAI-compatible API for models from several makers. Create an API key at https://quicksilverpro.io/dashboard/, then select `quicksilverpro/deepseek-v4.1-flash-1214` or enter `quicksilverpro/<model>` using a text model ID from the [QuickSilver Pro model list](https://quicksilverpro.io/pricing/), such as `quicksilverpro/glm-5.3-flash`. FunClip removes only `quicksilverpro/`. **LLM Inference** sends the system prompt, user prompt and subtitles to QuickSilver Pro or the endpoint set by `QUICKSILVERPRO_API_BASE`. QuickSilver Pro forwards them to the provider that runs the selected model; see its [privacy policy](https://quicksilverpro.io/privacy/). This request does not include audio or video files.
 
 For TrustedRouter, select `trustedrouter/anthropic/claude-sonnet-5.5` or enter `trustedrouter/<vendor>/<model>` for another chat model available to your account. For the model ID `trustedrouter/auto`, enter `trustedrouter/trustedrouter/auto`. **LLM Inference** sends the system prompt, user prompt and subtitles to TrustedRouter or the endpoint set by `TRUSTEDROUTER_API_BASE`. This request does not include audio or video files.
 
@@ -211,8 +213,6 @@ AtmoRouter is a prepaid, OpenAI-compatible gateway. Follow the [AtmoRouter docs]
 [LLM Hub](https://docs.llmhub.com.cn/395160172e0) is a third-party gateway. Create an [API key](https://www.llmhub.com.cn/keys) and select `llmhub/qwen4-max` if your key allows it, or enter `llmhub/<model>` for another [Chat Completions model](https://www.llmhub.com.cn/pricing). FunClip strips only `llmhub/`. **LLM Inference** sends the prompts and subtitles to LLM Hub or the endpoint you set in `LLMHUB_API_BASE`. The gateway forwards the text to the selected model's provider. This request does not include the audio or video file.
 
 [AI API (aiapi.network)](https://docs.aiapi.network) is a hosted, OpenAI-compatible API that serves models from several labs, paid from prepaid credit. Create an API key at https://aiapi.network/keys, then select `aiapi-network/deepseek-v4.1-flash-1214` or enter `aiapi-network/<model>` using a text model ID from the [AI API model list](https://aiapi.network/models), such as `aiapi-network/glm-5.3-flash`. FunClip removes only `aiapi-network/`. **LLM Inference** sends the system prompt, user prompt and subtitles to AI API or the endpoint set by `AIAPI_NETWORK_API_BASE`. AI API sends them to an independent provider that runs the selected model; see its [data handling page](https://docs.aiapi.network/data). This request does not include audio or video files.
-
-[QuickSilver Pro](https://quicksilverpro.io/docs/) is a hosted, paid, OpenAI-compatible API for models from several makers. Create an API key at https://quicksilverpro.io/dashboard/, then select `quicksilverpro/deepseek-v4.1-flash-1214` or enter `quicksilverpro/<model>` using a text model ID from the [QuickSilver Pro model list](https://quicksilverpro.io/pricing/), such as `quicksilverpro/glm-5.3-flash`. FunClip removes only `quicksilverpro/`. **LLM Inference** sends the system prompt, user prompt and subtitles to QuickSilver Pro or the endpoint set by `QUICKSILVERPRO_API_BASE`. QuickSilver Pro forwards them to the provider that runs the selected model; see its [privacy policy](https://quicksilverpro.io/privacy/). This request does not include audio or video files.
 
 For Ainestra, select a model in an [OpenAI protocol group](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment). The presets use single-group keys. For a [multi-group key](https://docs.ainestracloud.com/en/multi-group/overview/), type `ainestra/<route_slug>/<model>` in **LLM Model Name**, using the route from your account. FunClip removes only `ainestra/`. Groups that require `/v1/messages` are incompatible with this client.
 

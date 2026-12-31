@@ -16,6 +16,7 @@ from funclip.llm import openai_api
     ("atlara", "ATLARA", "https://api.atlara.ai/v1"),
     ("ainestra", "AINESTRA", "https://api.ainestracloud.com/v1"),
     ("martllm", "MARTLLM", "https://api.martllm.com/v1"),
+    ("quicksilverpro", "QUICKSILVERPRO", "https://api.quicksilverpro.io/v1"),
     ("trustedrouter", "TRUSTEDROUTER", "https://api.trustedrouter.com/v1"),
     ("gmi", "GMI", "https://api.gmi-serving.com/v1"),
     ("haryai", "HARYAI", "https://api.haryai.com/v1"),
@@ -25,7 +26,6 @@ from funclip.llm import openai_api
     ("gutsverse", "GUTSVERSE", "https://api.gutsverse.com/v1"),
     ("llmhub", "LLMHUB", "https://api.llmhub.com.cn/v1"),
     ("aiapi-network", "AIAPI_NETWORK", "https://api.aiapi.network/v1"),
-    ("quicksilverpro", "QUICKSILVERPRO", "https://api.quicksilverpro.io/v1"),
 ])
 def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     sent = []
