@@ -193,6 +193,7 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `gutsverse/` | `https://api.gutsverse.com/v1/chat/completions` | `GUTSVERSE_API_KEY` | `GUTSVERSE_API_BASE` |
 | `llmhub/` | `https://api.llmhub.com.cn/v1/chat/completions` | `LLMHUB_API_KEY` | `LLMHUB_API_BASE` |
 | `aiapi-network/` | `https://api.aiapi.network/v1/chat/completions` | `AIAPI_NETWORK_API_KEY` | `AIAPI_NETWORK_API_BASE` |
+| `quicksilverpro/` | `https://api.quicksilverpro.io/v1/chat/completions` | `QUICKSILVERPRO_API_KEY` | `QUICKSILVERPRO_API_BASE` |
 
 使用 MartLLM 时，请在 https://martllm.com/dashboard/keys 获取密钥，并使用 `martllm/<vendor>/<model>`，例如 `martllm/deepseek/deepseek-v4.1-flash`。模型目录见 https://martllm.com/models。
 
@@ -213,6 +214,8 @@ AtmoRouter 是兼容 OpenAI 的预付费网关。请参照 [AtmoRouter 文档](h
 [LLM Hub](https://docs.llmhub.com.cn/395160172e0) 是第三方网关。请先[创建 API 密钥](https://www.llmhub.com.cn/keys)，再按密钥权限选择 `llmhub/qwen4-max`，或通过 `llmhub/<模型 ID>` 指定其他[兼容对话模型](https://www.llmhub.com.cn/pricing)。FunClip 只移除开头的 `llmhub/`。点击 **LLM 推理** 后，提示词和字幕会发给 LLM Hub 或 `LLMHUB_API_BASE` 指定的服务，并由网关转发给所选模型的服务商。该请求不包含音视频文件。
 
 [AI API (aiapi.network)](https://docs.aiapi.network) 是兼容 OpenAI 的托管 API，提供多家厂商的模型，从预付余额中扣费。请先在 https://aiapi.network/keys 创建 API 密钥，然后选择 `aiapi-network/deepseek-v4.1-flash-1214`，或按 `aiapi-network/<model>` 格式输入 [AI API 模型列表](https://aiapi.network/models)中的文本模型 ID，例如 `aiapi-network/glm-5.3-flash`。FunClip 只移除 `aiapi-network/`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 AI API 或 `AIAPI_NETWORK_API_BASE` 指定的服务。AI API 会将这些内容发给运行所选模型的独立服务商，详见[数据处理说明](https://docs.aiapi.network/data)。该请求不包含音视频文件。
+
+[QuickSilver Pro](https://quicksilverpro.io/docs/) 是兼容 OpenAI 的付费托管 API，提供多家厂商的模型。请先在 https://quicksilverpro.io/dashboard/ 创建 API 密钥，然后选择 `quicksilverpro/deepseek-v4.1-flash-1214`，或按 `quicksilverpro/<model>` 格式输入 [QuickSilver Pro 模型列表](https://quicksilverpro.io/pricing/)中的文本模型 ID，例如 `quicksilverpro/glm-5.3-flash`。FunClip 只移除 `quicksilverpro/`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 QuickSilver Pro 或 `QUICKSILVERPRO_API_BASE` 指定的服务。QuickSilver Pro 会将这些内容转发给运行所选模型的服务商，详见[隐私政策](https://quicksilverpro.io/privacy/)。该请求不包含音视频文件。
 
 使用 Ainestra 时，请选择 [OpenAI 协议分组](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment)中的模型。下拉预设适用于单组密钥。使用[多组密钥](https://docs.ainestracloud.com/en/multi-group/overview/)时，在 **LLM Model Name** 中输入 `ainestra/<route_slug>/<model>`，将路由名和模型名换成账号中的实际值。FunClip 只移除 `ainestra/` 前缀。当前客户端无法调用要求 `/v1/messages` 的分组。
 

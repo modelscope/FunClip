@@ -254,7 +254,7 @@ if __name__ == "__main__":
             'minimax', 'orcarouter', 'cheaperinference', 'openrouter', 'pegasus',
             'api-route', 'opper', 'runcrate', 'nodecode', 'atlara', 'ainestra', 'martllm',
             'trustedrouter', 'gmi', 'haryai', 'infer', 'voight', 'atmorouter',
-            'gutsverse', 'llmhub', 'aiapi-network',
+            'gutsverse', 'llmhub', 'aiapi-network', 'quicksilverpro',
         ]
         if model.startswith('pegasus'):
             # TwelveLabs Pegasus reasons over the actual video (visuals + audio)
@@ -273,7 +273,7 @@ if __name__ == "__main__":
             'atlascloud/', 'minimax/', 'orcarouter/', 'cheaperinference/', 'openrouter/',
             'api-route/', 'opper/', 'runcrate/', 'nodecode/', 'atlara/', 'ainestra/', 'martllm/',
             'trustedrouter/', 'gmi/', 'haryai/', 'infer/', 'voight/', 'atmorouter/',
-            'gutsverse/', 'llmhub/', 'aiapi-network/',
+            'gutsverse/', 'llmhub/', 'aiapi-network/', 'quicksilverpro/',
         )):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
@@ -420,6 +420,7 @@ if __name__ == "__main__":
                                              "gutsverse/deepseek-v4.1-flash",
                                              "llmhub/qwen4-max",
                                              "aiapi-network/deepseek-v4.1-flash-1214",
+                                             "quicksilverpro/deepseek-v4.1-flash-1214",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",
