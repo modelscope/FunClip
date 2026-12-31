@@ -55,6 +55,7 @@ VOIGHT_API_BASE = "https://gateway.voight.xyz/v1"
 ATMOROUTER_API_BASE = "https://atmorouter.dev/v1"
 GUTSVERSE_API_BASE = "https://api.gutsverse.com/v1"
 LLMHUB_API_BASE = "https://api.llmhub.com.cn/v1"
+AIAPI_NETWORK_API_BASE = "https://api.aiapi.network/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
     "opper": ("OPPER", OPPER_API_BASE),
@@ -71,6 +72,7 @@ _GATEWAYS = {
     "atmorouter": ("ATMOROUTER", ATMOROUTER_API_BASE),
     "gutsverse": ("GUTSVERSE", GUTSVERSE_API_BASE),
     "llmhub": ("LLMHUB", LLMHUB_API_BASE),
+    "aiapi-network": ("AIAPI_NETWORK", AIAPI_NETWORK_API_BASE),
 }
 
 
