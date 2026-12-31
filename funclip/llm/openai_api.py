@@ -46,6 +46,7 @@ RUNCRATE_API_BASE = "https://api.runcrate.ai/v1"
 NODECODE_API_BASE = "https://api.nodecode.ai/v1"
 ATLARA_API_BASE = "https://api.atlara.ai/v1"
 MARTLLM_API_BASE = "https://api.martllm.com/v1"
+QUICKSILVERPRO_API_BASE = "https://api.quicksilverpro.io/v1"
 TRUSTEDROUTER_API_BASE = "https://api.trustedrouter.com/v1"
 AINESTRA_API_BASE = "https://api.ainestracloud.com/v1"
 GMI_API_BASE = "https://api.gmi-serving.com/v1"
@@ -64,6 +65,7 @@ _GATEWAYS = {
     "nodecode": ("NODECODE", NODECODE_API_BASE),
     "atlara": ("ATLARA", ATLARA_API_BASE),
     "martllm": ("MARTLLM", MARTLLM_API_BASE),
+    "quicksilverpro": ("QUICKSILVERPRO", QUICKSILVERPRO_API_BASE),
     "trustedrouter": ("TRUSTEDROUTER", TRUSTEDROUTER_API_BASE),
     "ainestra": ("AINESTRA", AINESTRA_API_BASE),
     "gmi": ("GMI", GMI_API_BASE),

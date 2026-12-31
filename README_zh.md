@@ -184,6 +184,7 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `atlara/` | `https://api.atlara.ai/v1/chat/completions` | `ATLARA_API_KEY` | `ATLARA_API_BASE` |
 | `ainestra/` | `https://api.ainestracloud.com/v1/chat/completions` | `AINESTRA_API_KEY` | `AINESTRA_API_BASE` |
 | `martllm/` | `https://api.martllm.com/v1/chat/completions` | `MARTLLM_API_KEY` | `MARTLLM_API_BASE` |
+| `quicksilverpro/` | `https://api.quicksilverpro.io/v1/chat/completions` | `QUICKSILVERPRO_API_KEY` | `QUICKSILVERPRO_API_BASE` |
 | `trustedrouter/` | `https://api.trustedrouter.com/v1/chat/completions` | `TRUSTEDROUTER_API_KEY` | `TRUSTEDROUTER_API_BASE` |
 | `gmi/` | `https://api.gmi-serving.com/v1/chat/completions` | `GMI_API_KEY` | `GMI_API_BASE` |
 | `haryai/` | `https://api.haryai.com/v1/chat/completions` | `HARYAI_API_KEY` | `HARYAI_API_BASE` |
@@ -196,6 +197,8 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `bf16/` | `https://api.bf16.ai/v1/chat/completions` | `BF16_API_KEY` | `BF16_API_BASE` |
 
 使用 MartLLM 时，请在 https://martllm.com/dashboard/keys 获取密钥，并使用 `martllm/<vendor>/<model>`，例如 `martllm/deepseek/deepseek-v4.1-flash`。模型目录见 https://martllm.com/models。
+
+[QuickSilver Pro](https://quicksilverpro.io/docs/) 是兼容 OpenAI 的付费托管 API，提供多家厂商的模型。请先在 https://quicksilverpro.io/dashboard/ 创建 API 密钥，然后选择 `quicksilverpro/deepseek-v4.1-flash-1214`，或按 `quicksilverpro/<model>` 格式输入 [QuickSilver Pro 模型列表](https://quicksilverpro.io/pricing/)中的文本模型 ID，例如 `quicksilverpro/glm-5.3-flash`。FunClip 只移除 `quicksilverpro/`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 QuickSilver Pro 或 `QUICKSILVERPRO_API_BASE` 指定的服务。QuickSilver Pro 会将这些内容转发给运行所选模型的服务商，详见[隐私政策](https://quicksilverpro.io/privacy/)。该请求不包含音视频文件。
 
 使用 TrustedRouter 时，可选择 `trustedrouter/anthropic/claude-sonnet-5.5`，也可按 `trustedrouter/<vendor>/<model>` 格式输入账号可用的其他聊天模型。模型 ID 为 `trustedrouter/auto` 时，请输入 `trustedrouter/trustedrouter/auto`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 TrustedRouter 或 `TRUSTEDROUTER_API_BASE` 指定的服务。该请求不包含音视频文件。
 

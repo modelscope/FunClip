@@ -181,6 +181,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `atlara/` | `https://api.atlara.ai/v1/chat/completions` | `ATLARA_API_KEY` | `ATLARA_API_BASE` |
 | `ainestra/` | `https://api.ainestracloud.com/v1/chat/completions` | `AINESTRA_API_KEY` | `AINESTRA_API_BASE` |
 | `martllm/` | `https://api.martllm.com/v1/chat/completions` | `MARTLLM_API_KEY` | `MARTLLM_API_BASE` |
+| `quicksilverpro/` | `https://api.quicksilverpro.io/v1/chat/completions` | `QUICKSILVERPRO_API_KEY` | `QUICKSILVERPRO_API_BASE` |
 | `trustedrouter/` | `https://api.trustedrouter.com/v1/chat/completions` | `TRUSTEDROUTER_API_KEY` | `TRUSTEDROUTER_API_BASE` |
 | `gmi/` | `https://api.gmi-serving.com/v1/chat/completions` | `GMI_API_KEY` | `GMI_API_BASE` |
 | `haryai/` | `https://api.haryai.com/v1/chat/completions` | `HARYAI_API_KEY` | `HARYAI_API_BASE` |
@@ -193,6 +194,8 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `bf16/` | `https://api.bf16.ai/v1/chat/completions` | `BF16_API_KEY` | `BF16_API_BASE` |
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
+
+[QuickSilver Pro](https://quicksilverpro.io/docs/) is a hosted, paid, OpenAI-compatible API for models from several makers. Create an API key at https://quicksilverpro.io/dashboard/, then select `quicksilverpro/deepseek-v4.1-flash-1214` or enter `quicksilverpro/<model>` using a text model ID from the [QuickSilver Pro model list](https://quicksilverpro.io/pricing/), such as `quicksilverpro/glm-5.3-flash`. FunClip removes only `quicksilverpro/`. **LLM Inference** sends the system prompt, user prompt and subtitles to QuickSilver Pro or the endpoint set by `QUICKSILVERPRO_API_BASE`. QuickSilver Pro forwards them to the provider that runs the selected model; see its [privacy policy](https://quicksilverpro.io/privacy/). This request does not include audio or video files.
 
 For TrustedRouter, select `trustedrouter/anthropic/claude-sonnet-5.5` or enter `trustedrouter/<vendor>/<model>` for another chat model available to your account. For the model ID `trustedrouter/auto`, enter `trustedrouter/trustedrouter/auto`. **LLM Inference** sends the system prompt, user prompt and subtitles to TrustedRouter or the endpoint set by `TRUSTEDROUTER_API_BASE`. This request does not include audio or video files.
 
