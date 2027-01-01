@@ -59,6 +59,7 @@ LLMHUB_API_BASE = "https://api.llmhub.com.cn/v1"
 AIAPI_NETWORK_API_BASE = "https://api.aiapi.network/v1"
 BF16_API_BASE = "https://api.bf16.ai/v1"
 ARKA_API_BASE = "https://api.builditomi.com/v1"
+INFRON_API_BASE = "https://llm.onerouter.pro/v1"
 _GATEWAYS = {
     "api-route": ("API_ROUTE", API_ROUTE_API_BASE),
     "opper": ("OPPER", OPPER_API_BASE),
@@ -79,6 +80,7 @@ _GATEWAYS = {
     "aiapi-network": ("AIAPI_NETWORK", AIAPI_NETWORK_API_BASE),
     "bf16": ("BF16", BF16_API_BASE),
     "arka": ("ARKA", ARKA_API_BASE),
+    "infron": ("INFRON", INFRON_API_BASE),
 }
 
 

@@ -255,7 +255,7 @@ if __name__ == "__main__":
             'api-route', 'opper', 'runcrate', 'nodecode', 'atlara', 'ainestra', 'martllm',
             'quicksilverpro',
             'trustedrouter', 'gmi', 'haryai', 'infer', 'voight', 'atmorouter',
-            'gutsverse', 'llmhub', 'aiapi-network', 'bf16', 'arka',
+            'gutsverse', 'llmhub', 'aiapi-network', 'bf16', 'arka', 'infron',
         ]
         if model.startswith('pegasus'):
             # TwelveLabs Pegasus reasons over the actual video (visuals + audio)
@@ -275,7 +275,7 @@ if __name__ == "__main__":
             'api-route/', 'opper/', 'runcrate/', 'nodecode/', 'atlara/', 'ainestra/', 'martllm/',
             'quicksilverpro/',
             'trustedrouter/', 'gmi/', 'haryai/', 'infer/', 'voight/', 'atmorouter/',
-            'gutsverse/', 'llmhub/', 'aiapi-network/', 'bf16/', 'arka/',
+            'gutsverse/', 'llmhub/', 'aiapi-network/', 'bf16/', 'arka/', 'infron/',
         )):
             return openai_call(apikey, model, user_content+'\n'+srt_text, system_content)
         elif model.startswith('g4f'):
@@ -425,6 +425,7 @@ if __name__ == "__main__":
                                              "aiapi-network/deepseek-v4.1-flash-1214",
                                              "bf16/deepseek/deepseek-v4.1-flash-uncensored",
                                              "arka/arka-1.3-max",
+                                             "infron/openai/gpt-4o-mini",
                                              "pegasus1.5"],
                                     value="deepseek-chat",
                                     label="LLM Model Name",
