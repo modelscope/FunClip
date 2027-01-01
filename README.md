@@ -193,6 +193,7 @@ Select an example or type `prefix/model-id`. FunClip removes only the first pref
 | `aiapi-network/` | `https://api.aiapi.network/v1/chat/completions` | `AIAPI_NETWORK_API_KEY` | `AIAPI_NETWORK_API_BASE` |
 | `bf16/` | `https://api.bf16.ai/v1/chat/completions` | `BF16_API_KEY` | `BF16_API_BASE` |
 | `arka/` | `https://api.builditomi.com/v1/chat/completions` | `ARKA_API_KEY` | `ARKA_API_BASE` |
+| `infron/` | `https://llm.onerouter.pro/v1/chat/completions` | `INFRON_API_KEY` | `INFRON_API_BASE` |
 
 For MartLLM, get a key at https://martllm.com/dashboard/keys and use `martllm/<vendor>/<model>` such as `martllm/deepseek/deepseek-v4.1-flash`. The live catalog is at https://martllm.com/models.
 
@@ -219,6 +220,8 @@ AtmoRouter is a prepaid, OpenAI-compatible gateway. Follow the [AtmoRouter docs]
 [BF16.ai](https://bf16.ai) is a hosted, OpenAI-compatible API for open-weight models. Follow the [BF16.ai API key guide](https://bf16.ai/docs/api-keys) (see [BF16.ai docs](https://bf16.ai/docs)) to create an API key, then select `bf16/deepseek/deepseek-v4.1-flash-uncensored` or enter `bf16/<vendor>/<model>` using a chat model ID from the [BF16.ai model list](https://api.bf16.ai/v1/models), such as `bf16/zai-org/glm-5.3-flash-uncensored`. For smart-router model IDs such as `bf16/auto`, enter `bf16/bf16/auto`. FunClip removes only the first `bf16/`. **LLM Inference** sends the system prompt, user prompt and subtitles to BF16.ai or the endpoint set by `BF16_API_BASE`. This request does not include audio or video files.
 
 [Arka API](https://arka.builditomi.com/docs) is BuildItOmi's hosted, OpenAI-compatible API for its own model, Arka 1.3 Max. Create an API key at https://arka.builditomi.com/keys, then select `arka/arka-1.3-max`. Each account starts with a one-time grant of free tokens, and usage after that is paid from a prepaid balance; see [pricing](https://arka.builditomi.com/billing). FunClip removes only `arka/`. **LLM Inference** sends the system prompt, user prompt and subtitles to BuildItOmi or the endpoint set by `ARKA_API_BASE`; see its [privacy policy](https://builditomi.com/legal/privacy). This request does not include audio or video files.
+
+For [Infron](https://infron.ai/docs/frameworks-and-integrations/openai-sdk), choose `infron/openai/gpt-4o-mini` or enter `infron/<provider>/<model>` using a chat model from the [model catalog](https://infron.ai/models). FunClip removes only `infron/`, so the API receives the full ID, such as `openai/gpt-4o-mini`. Requests send prompts and subtitles to Infron and may incur charges.
 
 For Ainestra, select a model in an [OpenAI protocol group](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment). The presets use single-group keys. For a [multi-group key](https://docs.ainestracloud.com/en/multi-group/overview/), type `ainestra/<route_slug>/<model>` in **LLM Model Name**, using the route from your account. FunClip removes only `ainestra/`. Groups that require `/v1/messages` are incompatible with this client.
 

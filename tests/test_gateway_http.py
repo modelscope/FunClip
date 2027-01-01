@@ -28,6 +28,7 @@ from funclip.llm import openai_api
     ("aiapi-network", "AIAPI_NETWORK", "https://api.aiapi.network/v1"),
     ("bf16", "BF16", "https://api.bf16.ai/v1"),
     ("arka", "ARKA", "https://api.builditomi.com/v1"),
+    ("infron", "INFRON", "https://llm.onerouter.pro/v1"),
 ])
 def test_gateway_destination_and_key(monkeypatch, prefix, env, url):
     sent = []

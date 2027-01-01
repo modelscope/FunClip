@@ -196,6 +196,7 @@ FunClip 也可以将 LLM 智能裁剪路由到 [OpenRouter](https://openrouter.a
 | `aiapi-network/` | `https://api.aiapi.network/v1/chat/completions` | `AIAPI_NETWORK_API_KEY` | `AIAPI_NETWORK_API_BASE` |
 | `bf16/` | `https://api.bf16.ai/v1/chat/completions` | `BF16_API_KEY` | `BF16_API_BASE` |
 | `arka/` | `https://api.builditomi.com/v1/chat/completions` | `ARKA_API_KEY` | `ARKA_API_BASE` |
+| `infron/` | `https://llm.onerouter.pro/v1/chat/completions` | `INFRON_API_KEY` | `INFRON_API_BASE` |
 
 使用 MartLLM 时，请在 https://martllm.com/dashboard/keys 获取密钥，并使用 `martllm/<vendor>/<model>`，例如 `martllm/deepseek/deepseek-v4.1-flash`。模型目录见 https://martllm.com/models。
 
@@ -222,6 +223,8 @@ AtmoRouter 是兼容 OpenAI 的预付费网关。请参照 [AtmoRouter 文档](h
 [BF16.ai](https://bf16.ai) 是兼容 OpenAI 的托管 API，提供开源权重模型服务。请参照 [BF16.ai API 密钥指南](https://bf16.ai/docs/api-keys)（详见 [BF16.ai 文档](https://bf16.ai/docs)）创建 API 密钥，然后选择 `bf16/deepseek/deepseek-v4.1-flash-uncensored`，或按 `bf16/<vendor>/<model>` 格式输入 [BF16.ai 模型列表](https://api.bf16.ai/v1/models)中的聊天模型 ID，例如 `bf16/zai-org/glm-5.3-flash-uncensored`。若使用 `bf16/auto` 等智能路由模型 ID，请输入 `bf16/bf16/auto`。FunClip 只移除开头的 `bf16/`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 BF16.ai 或 `BF16_API_BASE` 指定的服务。该请求不包含音视频文件。
 
 [Arka API](https://arka.builditomi.com/docs) 是 BuildItOmi 兼容 OpenAI 的托管 API，提供其自有模型 Arka 1.3 Max。请先在 https://arka.builditomi.com/keys 创建 API 密钥，然后选择 `arka/arka-1.3-max`。每个账号可获得一次性免费 Token，用完后从预付余额中扣费，详见[定价](https://arka.builditomi.com/billing)。FunClip 只移除 `arka/`。点击 **LLM 推理** 后，FunClip 会将系统提示词、用户提示词和字幕发给 BuildItOmi 或 `ARKA_API_BASE` 指定的服务，详见其[隐私政策](https://builditomi.com/legal/privacy)。该请求不包含音视频文件。
+
+使用 [Infron](https://infron.ai/docs/frameworks-and-integrations/openai-sdk) 时，选择 `infron/openai/gpt-4o-mini`，或从[模型目录](https://infron.ai/models)选择聊天模型，按 `infron/<提供商>/<模型>` 填写。FunClip 只移除开头的 `infron/`，保留 `openai/gpt-4o-mini` 这样的完整模型 ID。请求会把提示词和字幕发送给 Infron，并可能产生费用。
 
 使用 Ainestra 时，请选择 [OpenAI 协议分组](https://docs.ainestracloud.com/en/getting-started/protocols/#protocol-to-group-alignment)中的模型。下拉预设适用于单组密钥。使用[多组密钥](https://docs.ainestracloud.com/en/multi-group/overview/)时，在 **LLM Model Name** 中输入 `ainestra/<route_slug>/<model>`，将路由名和模型名换成账号中的实际值。FunClip 只移除 `ainestra/` 前缀。当前客户端无法调用要求 `/v1/messages` 的分组。
 
