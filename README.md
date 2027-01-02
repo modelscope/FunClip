@@ -108,6 +108,8 @@ For English speech add `-l en` and use the English model. Open `http://127.0.0.1
 2. In **Text/Speaker Clipping**, copy one continuous phrase from that result into **Text to Clip**. Click **Clip**. Choose **Clip+Subtitles** instead to burn captions into the video.
 3. Play **Video Clipped** and check the clipped SRT against the phrase you chose. Its times refer to the clip. If the clipping log reports no match, copy the words from this transcript, not from memory.
 
+The transcript and SRT downloads from the same ASR run share a filename except for the extension. Each run gets a unique name, even if two finish in the same second.
+
 For a speaker selection, use the recognition button with speaker labels and enter the returned speaker ID rather than a phrase. To use the hosted demo gallery instead of your own file, omit `--no-examples` and allow network access to the example media.
 
 <img src="docs/images/guide.jpg"/>
