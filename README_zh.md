@@ -125,6 +125,10 @@ python funclip/launch.py --no-examples
 | 通过本地 vLLM 转写服务使用 MOSS | `python funclip/launch.py --model moss --moss-backend vllm` |
 | 使用 Paraformer 英文模型裁剪英文视频 | `python funclip/launch.py -l en` |
 
+通过 `VideoClipper.recog` 直接使用 Fun-ASR-Nano 时，模型返回的词元时间戳可以保留秒单位。
+FunClip 会将其转换为毫秒，用于生成字幕和裁剪音频。如果 FunASR 已提供毫秒单位的
+`timestamp` 时间对，则优先使用这些时间对。
+
 #### MOSS-Transcribe-Diarize 后端
 
 [MOSS-Transcribe-Diarize](https://github.com/OpenMOSS/MOSS-Transcribe-Diarize) 是 OpenMOSS 维护的第三方模型，不属于 FunASR 或 FunClip。FunClip 固定使用 Hugging Face 模型 `OpenMOSS-Team/MOSS-Transcribe-Diarize` 的 revision `e8681d68e7042738ffca8ac8212bc8fcb1131ab8`。先按[双语生产部署指南](https://www.funasr.com/en/deploy/moss-transcribe-diarize.html)启动并验证 vLLM 服务，再运行：
