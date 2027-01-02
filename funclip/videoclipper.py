@@ -116,6 +116,17 @@ def _normalize_recognition_result(result):
             )
         raw_text = text
     timestamp = result.get("timestamp") or result.get("timestamps") or []
+    # Without VAD, Fun-ASR-Nano returns token dictionaries in seconds.
+    # Keep the millisecond pairs supplied by FunASR's VAD path as they are.
+    if timestamp and isinstance(timestamp[0], dict):
+        try:
+            timestamp = [
+                [round(token["start_time"] * 1000), round(token["end_time"] * 1000)]
+                for token in timestamp
+            ]
+        except (KeyError, TypeError, ValueError, OverflowError):
+            # Dropping individual tokens would shift the timing of every later word.
+            timestamp = []
 
     # SenseVoice may return one timestamp per digit in a written number.
     # Use the same word boundaries for text selection and subtitle slicing.

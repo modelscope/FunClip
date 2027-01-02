@@ -122,6 +122,11 @@ For a speaker selection, use the recognition button with speaker labels and ente
 | MOSS through a local vLLM transcription service | `python funclip/launch.py --model moss --moss-backend vllm` |
 | English video clipping with the Paraformer English model | `python funclip/launch.py -l en` |
 
+When using `VideoClipper.recog` with Fun-ASR-Nano directly, you can pass through
+the model's token timestamps in seconds. FunClip converts them to milliseconds
+for subtitles and clipping. If FunASR already supplies `timestamp` pairs in
+milliseconds, those take precedence.
+
 #### MOSS-Transcribe-Diarize backend
 
 [MOSS-Transcribe-Diarize](https://github.com/OpenMOSS/MOSS-Transcribe-Diarize) is a third-party OpenMOSS model, not a FunASR or FunClip model. FunClip pins the published Hugging Face object `OpenMOSS-Team/MOSS-Transcribe-Diarize` at revision `e8681d68e7042738ffca8ac8212bc8fcb1131ab8`. Start and verify the vLLM service using the [bilingual production guide](https://www.funasr.com/en/deploy/moss-transcribe-diarize.html), then run:

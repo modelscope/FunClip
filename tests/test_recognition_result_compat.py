@@ -61,6 +61,34 @@ class TestRecognitionResultCompat(unittest.TestCase):
         )
         self.assertIn("测试文本", srt)
 
+    def test_nano_token_seconds_drive_subtitles_and_audio_selection(self):
+        tokens = [
+            {"token": "你", "start_time": 0.06, "end_time": 0.24},
+            {"token": "好", "start_time": 0.30, "end_time": 0.54},
+        ]
+        _, srt, state = self._recognize({"text": "你好", "timestamps": tokens})
+        self.assertEqual(state["timestamp"], [[60, 240], [300, 540]])
+        self.assertIn("00:00:00,060 --> 00:00:00,540\n你好", srt)
+        self.assertEqual(tokens[1]["start_time"], 0.30)
+
+        (_, audio), _, caption = VideoClipper(None).clip("好", 0, 0, state)
+        self.assertEqual(len(audio), 3840)
+        self.assertEqual(caption.splitlines(), ["1", "00:00:00,000 --> 00:00:00,240", "好"])
+
+    def test_millisecond_pairs_keep_their_units_and_take_precedence(self):
+        pairs = [[120, 480]]
+        for timing in (
+            {"timestamps": pairs},
+            {"timestamp": pairs, "timestamps": [{"start_time": 0, "end_time": 1}]},
+        ):
+            _, _, state = self._recognize({"text": "好", **timing})
+            self.assertEqual(state["timestamp"], pairs)
+
+    def test_incomplete_nano_timing_keeps_text_without_shifting_tokens(self):
+        tokens = [{"start_time": 0}, {"start_time": 0.30, "end_time": 0.54}]
+        text, srt, state = self._recognize({"text": "你好", "timestamps": tokens})
+        self.assertEqual((text, srt, state["timestamp"]), ("你好", "", []))
+
     def test_separately_timed_digits_do_not_shift_later_words(self):
         from utils.trans_utils import proc
         from utils.subtitle_utils import generate_srt_clip
