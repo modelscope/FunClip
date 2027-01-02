@@ -10,6 +10,7 @@ import argparse
 import tempfile
 from contextlib import contextmanager
 from datetime import datetime
+from uuid import uuid4
 import gradio as gr
 import numpy as np
 from funasr import AutoModel
@@ -115,22 +116,25 @@ if __name__ == "__main__":
     audio_clipper = VideoClipper(funasr_model)
     audio_clipper.lang = args.lang
     
-    def save_text_to_file(content, extension, output_dir=None):
-        if not content:
-            return None
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"result_{timestamp}.{extension}"
+    def save_recognition_files(text, srt, output_dir):
+        if not text and not srt:
+            return None, None
         if output_dir:
             os.makedirs(output_dir, exist_ok=True)
-            file_path = os.path.join(output_dir, filename)
-        else:
-            # Create a temporary file
-            temp_dir = tempfile.gettempdir()
-            file_path = os.path.join(temp_dir, filename)
-            
-        with open(file_path, "w", encoding="utf-8") as f:
-            f.write(content)
-        return file_path
+        # Downloads share a directory across requests. Give each result one
+        # unique stem so its transcript and subtitles stay together.
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        base = os.path.join(output_dir or tempfile.gettempdir(), f"result_{timestamp}_{uuid4().hex}")
+
+        def save(content, extension):
+            if not content:
+                return None
+            path = f"{base}.{extension}"
+            with open(path, "x", encoding="utf-8") as f:
+                f.write(content)
+            return path
+
+        return save(text, "txt"), save(srt, "srt")
 
     def audio_recog(audio_input, sd_switch, hotwords, output_dir):
         return audio_clipper.recog(audio_input, sd_switch, None, hotwords, output_dir=output_dir)
@@ -172,14 +176,12 @@ if __name__ == "__main__":
         if video_input is not None:
             res_text, res_srt, video_state = video_recog(
                 video_input, 'No', hotwords, output_dir=output_dir)
-            text_file = save_text_to_file(res_text, 'txt', output_dir)
-            srt_file = save_text_to_file(res_srt, 'srt', output_dir)
+            text_file, srt_file = save_recognition_files(res_text, res_srt, output_dir)
             return res_text, res_srt, video_state, None, text_file, srt_file
         if audio_input is not None:
             res_text, res_srt, audio_state = audio_recog(
                 audio_input, 'No', hotwords, output_dir=output_dir)
-            text_file = save_text_to_file(res_text, 'txt', output_dir)
-            srt_file = save_text_to_file(res_srt, 'srt', output_dir)
+            text_file, srt_file = save_recognition_files(res_text, res_srt, output_dir)
             return res_text, res_srt, None, audio_state, text_file, srt_file
     
     def mix_recog_speaker(video_input, audio_input, hotwords, output_dir):
@@ -193,14 +195,12 @@ if __name__ == "__main__":
         if video_input is not None:
             res_text, res_srt, video_state = video_recog(
                 video_input, 'Yes', hotwords, output_dir=output_dir)
-            text_file = save_text_to_file(res_text, 'txt', output_dir)
-            srt_file = save_text_to_file(res_srt, 'srt', output_dir)
+            text_file, srt_file = save_recognition_files(res_text, res_srt, output_dir)
             return res_text, res_srt, video_state, None, text_file, srt_file
         if audio_input is not None:
             res_text, res_srt, audio_state = audio_recog(
                 audio_input, 'Yes', hotwords, output_dir=output_dir)
-            text_file = save_text_to_file(res_text, 'txt', output_dir)
-            srt_file = save_text_to_file(res_srt, 'srt', output_dir)
+            text_file, srt_file = save_recognition_files(res_text, res_srt, output_dir)
             return res_text, res_srt, None, audio_state, text_file, srt_file
     
     def clip_audio(dest_text, speaker, start_ost, end_ost, state, output_dir, ranges_ms=None):

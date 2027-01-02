@@ -215,6 +215,34 @@ def test_every_clip_button_accepts_and_returns_audio(monkeypatch):
         ], button
 
 
+@pytest.mark.parametrize("custom_dir", [False, True])
+def test_recognition_downloads_survive_another_result_in_the_same_second(monkeypatch, tmp_path, custom_dir):
+    ns, _, _ = _load_launcher(monkeypatch, ["--no-examples"])
+    clock = Mock()
+    clock.now.return_value.strftime.return_value = "20260101_123456"
+    monkeypatch.setitem(ns["mix_recog"].__globals__, "datetime", clock)
+    monkeypatch.setattr("tempfile.gettempdir", lambda: str(tmp_path))
+    directory = tmp_path / "results" if custom_dir else tmp_path
+    output_dir = str(directory) if custom_dir else ""
+
+    ns["audio_clipper"].recog.return_value = ("第一段", "first subtitle", {})
+    ns["audio_clipper"].video_recog.return_value = ("第二段", "second subtitle", {})
+    first = ns["mix_recog"](None, (16000, np.zeros(16000)), "", output_dir)
+    second = ns["mix_recog_speaker"]("video.mp4", None, "", output_dir)
+
+    for text, srt, _, _, text_file, srt_file in (first, second):
+        transcript, subtitles = Path(text_file), Path(srt_file)
+        assert transcript.parent == directory
+        assert transcript.with_suffix(".srt") == subtitles
+        assert transcript.read_text(encoding="utf-8") == text
+        assert subtitles.read_text(encoding="utf-8") == srt
+
+    ns["audio_clipper"].recog.return_value = ("text only", "", {})
+    text_file, srt_file = ns["mix_recog_speaker"](None, (16000, np.zeros(16000)), "", output_dir)[-2:]
+    assert Path(text_file).read_text(encoding="utf-8") == "text only"
+    assert srt_file is None
+
+
 @pytest.mark.parametrize("callback", ["mix_recog", "mix_recog_speaker"])
 def test_video_without_audio_is_reported_on_the_page(monkeypatch, callback):
     import gradio as gr
